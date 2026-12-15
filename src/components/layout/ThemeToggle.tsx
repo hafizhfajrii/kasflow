@@ -1,32 +1,47 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Moon, Sun, Monitor } from 'lucide-react';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 
+const STORAGE_KEY = 'kasflow-theme';
+const listeners = new Set<() => void>();
+
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+
+function getSnapshot(): ThemeMode {
+  if (typeof window === 'undefined') return 'system';
+  return (localStorage.getItem(STORAGE_KEY) as ThemeMode | null) ?? 'system';
+}
+
+function getServerSnapshot(): ThemeMode {
+  return 'system';
+}
+
+function applyTheme(next: ThemeMode) {
+  const root = document.documentElement;
+  root.classList.remove('light', 'dark');
+  if (next === 'light') root.classList.add('light');
+  if (next === 'dark') root.classList.add('dark');
+}
+
 export function ThemeToggle() {
-  const [mode, setMode] = useState<ThemeMode>('system');
+  const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
-    const saved = (localStorage.getItem('kasflow-theme') as ThemeMode | null) ?? 'system';
-    setMode(saved);
-    applyTheme(saved);
-  }, []);
-
-  function applyTheme(next: ThemeMode) {
-    const root = document.documentElement;
-    root.classList.remove('light', 'dark');
-    if (next === 'light') root.classList.add('light');
-    if (next === 'dark') root.classList.add('dark');
-  }
+    applyTheme(mode);
+  }, [mode]);
 
   function cycleTheme() {
     const order: ThemeMode[] = ['system', 'light', 'dark'];
     const next = order[(order.indexOf(mode) + 1) % order.length];
-    setMode(next);
-    localStorage.setItem('kasflow-theme', next);
+    localStorage.setItem(STORAGE_KEY, next);
     applyTheme(next);
+    listeners.forEach((l) => l());
   }
 
   const label = mode === 'light' ? 'Terang' : mode === 'dark' ? 'Gelap' : 'Sistem';

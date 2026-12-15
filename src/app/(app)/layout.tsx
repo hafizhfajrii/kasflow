@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { AppShell } from '@/components/layout/AppShell';
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
+async function AuthenticatedShell({ children }: { children: ReactNode }) {
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -22,4 +22,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const userName = profile?.nama ?? (user.user_metadata?.nama as string | undefined) ?? 'pengguna';
 
   return <AppShell userName={userName}>{children}</AppShell>;
+}
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--color-bg)]" />}>
+      <AuthenticatedShell>{children}</AuthenticatedShell>
+    </Suspense>
+  );
 }
