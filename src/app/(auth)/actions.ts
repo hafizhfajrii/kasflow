@@ -1,6 +1,6 @@
 'use server';
 
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
 import {
@@ -29,6 +29,9 @@ export async function signUpWithUsername(input: {
   const validated = validateAuthInput(input.nama, input.password);
   if (!validated.ok) {
     return { ok: false, error: validated.error };
+  }
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: 'Supabase belum dihubungkan (.env.local belum diisi).' };
   }
 
   const admin = createAdminSupabaseClient();
@@ -90,6 +93,9 @@ export async function signInWithUsername(input: {
   const validated = validateAuthInput(input.nama, input.password);
   if (!validated.ok) {
     return { ok: false, error: 'Nama atau password salah.' };
+  }
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: 'Supabase belum dihubungkan (.env.local belum diisi).' };
   }
 
   const rateKey = `login:${validated.nama}`;

@@ -11,6 +11,7 @@ const mockAdminDeleteUser = vi.fn();
 const mockAdminFrom = vi.fn();
 
 vi.mock('@/lib/supabase/server', () => ({
+  isSupabaseConfigured: () => true,
   createServerSupabaseClient: vi.fn(async () => ({
     auth: {
       signInWithPassword: mockSignInWithPassword,

@@ -1,8 +1,12 @@
 import { listActiveSessions } from '@/app/(auth)/actions';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { SettingsClient } from '@/components/settings/SettingsClient';
 
 export default async function PengaturanPage() {
+  if (!isSupabaseConfigured()) {
+    return <SettingsClient userName="demo_lokal" initialSessions={[]} />;
+  }
+
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },

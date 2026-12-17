@@ -1,9 +1,20 @@
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { AppShell } from '@/components/layout/AppShell';
 
 async function AuthenticatedShell({ children }: { children: ReactNode }) {
+  if (!isSupabaseConfigured()) {
+    return (
+      <AppShell userName="demo_lokal">
+        <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
+          <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Kamu bisa cek tampilan Harian, Bisnis, Pengaturan, dan tema.
+        </div>
+        {children}
+      </AppShell>
+    );
+  }
+
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
