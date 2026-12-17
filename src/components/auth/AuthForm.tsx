@@ -47,6 +47,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div className="mb-6">
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-primary)]">
+            <img src="/icons/icon.svg" alt="" className="h-6 w-6 rounded-md" />
             <span>KasFlow</span>
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--color-text)]">

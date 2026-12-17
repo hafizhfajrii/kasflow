@@ -1,0 +1,129 @@
+import { describe, it, expect } from 'vitest';
+import {
+  calculateWalletBalance,
+  calculateTotalBalance,
+  wouldCauseNegativeBalance,
+  calculatePeriodSummary,
+  buildIncomeExpenseSeries,
+  buildExpenseByCategory,
+  buildBalanceTrendSeries,
+  formatRupiah,
+  getBucketGranularity,
+  type HarianWallet,
+  type HarianCategory,
+  type HarianTransaction,
+} from '@/lib/harian/calculations';
+
+const wallets: HarianWallet[] = [
+  { id: 'w1', nama: 'Tunai', jenis: 'tunai', saldo_awal: 500_000 },
+  { id: 'w2', nama: 'BCA', jenis: 'bank', saldo_awal: 1_000_000 },
+];
+
+const categories: HarianCategory[] = [
+  { id: 'c1', nama: 'Gaji', jenis: 'masuk' },
+  { id: 'c2', nama: 'Makan', jenis: 'keluar' },
+  { id: 'c3', nama: 'Transport', jenis: 'keluar' },
+  { id: 'c4', nama: 'Listrik', jenis: 'keluar' },
+  { id: 'c5', nama: 'Internet', jenis: 'keluar' },
+  { id: 'c6', nama: 'Hiburan', jenis: 'keluar' },
+  { id: 'c7', nama: 'Kesehatan', jenis: 'keluar' },
+  { id: 'c8', nama: 'Donasi', jenis: 'keluar' },
+];
+
+const txs: HarianTransaction[] = [
+  {
+    id: 't1',
+    wallet_id: 'w2',
+    to_wallet_id: null,
+    jenis: 'masuk',
+    nominal: 2_000_000,
+    category_id: 'c1',
+    tanggal: '2026-12-01',
+    catatan: 'Gaji',
+  },
+  {
+    id: 't2',
+    wallet_id: 'w2',
+    to_wallet_id: 'w1',
+    jenis: 'transfer',
+    nominal: 300_000,
+    category_id: null,
+    tanggal: '2026-12-02',
+    catatan: 'Tarik tunai',
+  },
+  {
+    id: 't3',
+    wallet_id: 'w1',
+    to_wallet_id: null,
+    jenis: 'keluar',
+    nominal: 50_000,
+    category_id: 'c2',
+    tanggal: '2026-12-03',
+    catatan: 'Makan siang',
+  },
+  {
+    id: 't4',
+    wallet_id: 'w1',
+    to_wallet_id: null,
+    jenis: 'keluar',
+    nominal: 999_000,
+    category_id: 'c2',
+    tanggal: '2026-12-03',
+    catatan: 'Dihapus',
+    deleted_at: '2026-12-04T00:00:00Z',
+  },
+];
+
+describe('Harian pure calculations', () => {
+  it('calculates wallet balances including transfers and ignoring soft-deleted rows', () => {
+    expect(calculateWalletBalance(wallets[0], txs)).toBe(750_000); // 500k + 300k - 50k
+    expect(calculateWalletBalance(wallets[1], txs)).toBe(2_700_000); // 1000k + 2000k - 300k
+    expect(calculateTotalBalance(wallets, txs)).toBe(3_450_000);
+  });
+
+  it('detects negative balance risk on expense', () => {
+    expect(wouldCauseNegativeBalance(100_000, 150_000)).toBe(true);
+    expect(wouldCauseNegativeBalance(100_000, 100_000)).toBe(false);
+  });
+
+  it('excludes transfers from period income/expense totals', () => {
+    const summary = calculatePeriodSummary(txs, '2026-12-01', '2026-12-31');
+    expect(summary.totalMasuk).toBe(2_000_000);
+    expect(summary.totalKeluar).toBe(50_000);
+  });
+
+  it('determines bucket granularity per PRD (<=14d daily, <=90d weekly, >90d monthly)', () => {
+    expect(getBucketGranularity('2026-12-01', '2026-12-14')).toBe('day');
+    expect(getBucketGranularity('2026-10-01', '2026-12-15')).toBe('week');
+    expect(getBucketGranularity('2026-01-01', '2026-12-15')).toBe('month');
+  });
+
+  it('groups donut expenses into max 6 slices + Lainnya', () => {
+    const manyExpenses: HarianTransaction[] = [
+      { id: 'e1', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 700_000, category_id: 'c2', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e2', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 600_000, category_id: 'c3', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e3', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 500_000, category_id: 'c4', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e4', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 400_000, category_id: 'c5', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e5', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 300_000, category_id: 'c6', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e6', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 200_000, category_id: 'c7', tanggal: '2026-12-05', catatan: '' },
+      { id: 'e7', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 100_000, category_id: 'c8', tanggal: '2026-12-05', catatan: '' },
+    ];
+    const slices = buildExpenseByCategory(manyExpenses, categories, '2026-12-01', '2026-12-31');
+    expect(slices.length).toBe(6);
+    expect(slices[5].name).toBe('Lainnya');
+    expect(slices[5].value).toBe(300_000); // 200k + 100k
+  });
+
+  it('builds income/expense series and balance trend series accurately', () => {
+    const ie = buildIncomeExpenseSeries(txs, '2026-12-01', '2026-12-07');
+    expect(ie.some((p) => p.masuk === 2_000_000)).toBe(true);
+    expect(ie.some((p) => p.keluar === 50_000)).toBe(true);
+
+    const trend = buildBalanceTrendSeries(wallets, txs, '2026-12-01', '2026-12-03');
+    expect(trend[trend.length - 1].saldo).toBe(3_450_000);
+  });
+
+  it('formats rupiah in Indonesian locale', () => {
+    expect(formatRupiah(1_250_000)).toBe('Rp 1.250.000');
+  });
+});

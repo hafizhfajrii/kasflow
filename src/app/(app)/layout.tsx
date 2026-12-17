@@ -1,17 +1,24 @@
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { fetchHarianDataset } from '@/app/(app)/harian/actions';
 import { AppShell } from '@/components/layout/AppShell';
+import { HarianProvider } from '@/components/harian/HarianProvider';
 
 async function AuthenticatedShell({ children }: { children: ReactNode }) {
   if (!isSupabaseConfigured()) {
     return (
-      <AppShell userName="demo_lokal">
-        <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
-          <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Kamu bisa cek tampilan Harian, Bisnis, Pengaturan, dan tema.
-        </div>
-        {children}
-      </AppShell>
+      <HarianProvider
+        isPreview={true}
+        initialData={{ wallets: [], categories: [], transactions: [] }}
+      >
+        <AppShell userName="demo_lokal">
+          <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
+            <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Data disimpan sementara di browser.
+          </div>
+          {children}
+        </AppShell>
+      </HarianProvider>
     );
   }
 
@@ -24,15 +31,18 @@ async function AuthenticatedShell({ children }: { children: ReactNode }) {
     redirect('/masuk');
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('nama')
-    .eq('id', user.id)
-    .maybeSingle();
+  const [{ data: profile }, harianData] = await Promise.all([
+    supabase.from('profiles').select('nama').eq('id', user.id).maybeSingle(),
+    fetchHarianDataset(),
+  ]);
 
   const userName = profile?.nama ?? (user.user_metadata?.nama as string | undefined) ?? 'pengguna';
 
-  return <AppShell userName={userName}>{children}</AppShell>;
+  return (
+    <HarianProvider isPreview={false} initialData={harianData}>
+      <AppShell userName={userName}>{children}</AppShell>
+    </HarianProvider>
+  );
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {

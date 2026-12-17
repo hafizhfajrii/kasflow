@@ -9,9 +9,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'KasFlow — Pencatat Keuangan Harian & Bisnis',
-  description: 'Catat arus kas pribadi dan bisnis dengan perhitungan HPP dan laba yang akurat.',
+  title: 'KasFlow | Personal & Business Cash Flow Tracker',
+  description: 'Track personal and business cash flow with accurate COGS and profit calculation.',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/icons/icon.svg',
+    apple: '/icons/icon.svg',
+  },
 };
 
 export const viewport: Viewport = {

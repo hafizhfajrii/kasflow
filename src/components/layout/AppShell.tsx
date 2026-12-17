@@ -4,14 +4,17 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  ArrowLeftRight,
   Briefcase,
   LayoutDashboard,
   Plus,
   Settings,
+  Tags,
   Wallet,
   X,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 
 type Space = 'harian' | 'bisnis';
 
@@ -28,18 +31,19 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
   const currentSpace: Space =
     activeSpace ?? (pathname.startsWith('/bisnis') ? 'bisnis' : 'harian');
 
-  const navItems = [
-    {
-      href: currentSpace === 'bisnis' ? '/bisnis' : '/harian',
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-    },
-    {
-      href: '/pengaturan',
-      label: 'Pengaturan',
-      icon: Settings,
-    },
-  ];
+  const navItems =
+    currentSpace === 'harian'
+      ? [
+          { href: '/harian', label: 'Dashboard', icon: LayoutDashboard },
+          { href: '/harian/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
+          { href: '/harian/dompet', label: 'Dompet', icon: Wallet },
+          { href: '/harian/kategori', label: 'Kategori', icon: Tags },
+          { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+        ]
+      : [
+          { href: '/bisnis', label: 'Dashboard', icon: LayoutDashboard },
+          { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+        ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -47,8 +51,9 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-3">
-            <span className="font-bold text-lg tracking-tight text-[var(--color-primary)]">
-              KasFlow
+            <span className="inline-flex items-center gap-2 font-bold text-lg tracking-tight text-[var(--color-primary)]">
+              <img src="/icons/icon.svg" alt="" className="h-6 w-6 rounded-md" />
+              <span>KasFlow</span>
             </span>
             <nav
               aria-label="Pengalih ruang"
@@ -126,7 +131,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-1 py-1"
       >
         <div className="flex items-center justify-around">
           {navItems.map((item) => {
@@ -136,7 +141,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-3 text-[11px] font-medium ${
+                className={`min-h-[44px] min-w-[56px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium ${
                   active ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'
                 }`}
               >
@@ -148,33 +153,35 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
         </div>
       </nav>
 
-      {/* Quick Action Picker Modal/Sheet */}
-      {quickOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pilih jenis catatan"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-lg">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold">
-                Catat di Ruang {currentSpace === 'bisnis' ? 'Bisnis' : 'Harian'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setQuickOpen(false)}
-                aria-label="Tutup"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* Quick Action Modal */}
+      {currentSpace === 'harian' ? (
+        <QuickRecordModal open={quickOpen} onClose={() => setQuickOpen(false)} />
+      ) : (
+        quickOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pilih jenis catatan"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+          >
+            <div className="w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-bold">Catat di Ruang Bisnis</h2>
+                <button
+                  type="button"
+                  onClick={() => setQuickOpen(false)}
+                  aria-label="Tutup"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-sm text-[var(--color-text-muted)]">
+                Menu pencatatan Bisnis (Penjualan, Pengeluaran, Beli Stok) akan aktif di Tahap 2–4.
+              </p>
             </div>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              Menu pencatatan cepat ({currentSpace === 'bisnis' ? 'Penjualan, Pengeluaran, Beli Stok' : 'Pemasukan, Pengeluaran, Transfer'}) akan aktif di tahap berikutnya.
-            </p>
           </div>
-        </div>
+        )
       )}
     </div>
   );
