@@ -38,7 +38,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       return;
     }
 
-    router.push('/harian');
+    router.push('/harian/transaksi');
     router.refresh();
   }
 

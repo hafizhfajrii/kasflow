@@ -2,7 +2,7 @@
   "name": "KasFlow",
   "short_name": "KasFlow",
   "description": "Pencatat keuangan pribadi dan bisnis dengan HPP, laba, dan arus kas.",
-  "start_url": "/harian",
+  "start_url": "/harian/transaksi",
   "display": "standalone",
   "background_color": "#F8FAFC",
   "theme_color": "#0F766E",

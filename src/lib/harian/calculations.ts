@@ -14,9 +14,43 @@ export type HarianCategory = {
   id: string;
   nama: string;
   jenis: CategoryKind;
+  warna?: string;
+  icon?: string;
   is_default?: boolean;
   deleted_at?: string | null;
 };
+
+export const SHORT_MONTHS_ID = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+] as const;
+
+export const FULL_MONTHS_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+] as const;
+
+export function toTitleCase(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+export function formatShortDateId(isoDate: string): string {
+  const [, m, d] = isoDate.split('-').map(Number);
+  const monthLabel = SHORT_MONTHS_ID[(m - 1) % 12] ?? String(m);
+  return `${String(d).padStart(2, '0')} ${monthLabel}`;
+}
+
+export function formatMonthYearId(yyyyMm: string): string {
+  const [y, m] = yyyyMm.split('-').map(Number);
+  const monthLabel = FULL_MONTHS_ID[(m - 1) % 12] ?? String(m);
+  return `${monthLabel} ${y}`;
+}
 
 export type HarianTransaction = {
   id: string;
@@ -49,6 +83,12 @@ export function formatRupiah(amount: number): string {
   const abs = Math.abs(Math.round(amount));
   const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return amount < 0 ? `-Rp ${formatted}` : `Rp ${formatted}`;
+}
+
+export function formatAxisNumber(amount: number): string {
+  const abs = Math.abs(Math.round(amount));
+  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return amount < 0 ? `-${formatted}` : formatted;
 }
 
 export function calculateWalletBalance(
@@ -235,11 +275,11 @@ function getBucketKey(dateStr: string, granularity: BucketGranularity): string {
 
 function formatBucketLabel(key: string, granularity: BucketGranularity): string {
   if (granularity === 'month') {
-    const [y, m] = key.split('-');
-    return `${m}/${y.slice(2)}`;
+    const [y, m] = key.split('-').map(Number);
+    const monthLabel = SHORT_MONTHS_ID[(m - 1) % 12] ?? String(m);
+    return `${monthLabel} ${String(y).slice(2)}`;
   }
-  const [, m, d] = key.split('-');
-  return `${d}/${m}`;
+  return formatShortDateId(key);
 }
 
 function enumerateBuckets(
@@ -312,6 +352,7 @@ export function buildExpenseByCategory(
   endDate: string
 ): CategorySlice[] {
   const catNames = new Map(categories.map((c) => [c.id, c.nama]));
+  const catColors = new Map(categories.map((c) => [c.nama, c.warna]));
   const totals = new Map<string, number>();
 
   for (const tx of transactions) {
@@ -325,10 +366,13 @@ export function buildExpenseByCategory(
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value);
 
+  const pickColor = (name: string, index: number) =>
+    catColors.get(name) || DONUT_COLORS[index % DONUT_COLORS.length];
+
   if (sorted.length <= 6) {
     return sorted.map((item, i) => ({
       ...item,
-      color: DONUT_COLORS[i % DONUT_COLORS.length],
+      color: pickColor(item.name, i),
     }));
   }
 
@@ -336,7 +380,7 @@ export function buildExpenseByCategory(
   const restSum = sorted.slice(5).reduce((sum, item) => sum + item.value, 0);
 
   return [
-    ...top5.map((item, i) => ({ ...item, color: DONUT_COLORS[i] })),
+    ...top5.map((item, i) => ({ ...item, color: pickColor(item.name, i) })),
     { name: 'Lainnya', value: restSum, color: DONUT_COLORS[5] },
   ];
 }

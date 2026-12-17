@@ -1,7 +1,7 @@
 import type { SensitiveSettings } from './permissions';
 import type { BusinessExpense, BusinessSale } from '@/components/bisnis/BisnisProvider';
 import type { StockMovement } from '@/lib/finance/types';
-import { getBucketGranularity } from '@/lib/harian/calculations';
+import { formatShortDateId, getBucketGranularity, SHORT_MONTHS_ID } from '@/lib/harian/calculations';
 
 export function calculateProfitAndLoss(input: {
   penjualan: number;
@@ -158,8 +158,12 @@ export function buildBisnisCharts(
   };
 
   const toLabel = (k: string) => {
-    if (granularity === 'month') return `${k.slice(5, 7)}/${k.slice(2, 4)}`;
-    return `${k.slice(8, 10)}/${k.slice(5, 7)}`;
+    if (granularity === 'month') {
+      const [y, m] = k.split('-').map(Number);
+      const monthLabel = SHORT_MONTHS_ID[(m - 1) % 12] ?? String(m);
+      return `${monthLabel} ${String(y).slice(2)}`;
+    }
+    return formatShortDateId(k);
   };
 
   const ensure = (k: string) => {

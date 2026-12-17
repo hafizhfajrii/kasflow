@@ -71,8 +71,8 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
   const navItems =
     currentSpace === 'harian'
       ? [
-          { href: '/harian', label: 'Dashboard', icon: LayoutDashboard },
           { href: '/harian/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
+          { href: '/harian', label: 'Ringkasan', icon: LayoutDashboard },
           { href: '/harian/kategori', label: 'Kategori', icon: Tags },
           { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
         ]

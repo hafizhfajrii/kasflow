@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertTriangle, Lock } from 'lucide-react';
-import { formatRupiah, getPeriodRange, getTodayWib } from '@/lib/harian/calculations';
+import { formatAxisNumber, formatRupiah, getPeriodRange, getTodayWib } from '@/lib/harian/calculations';
 import {
   aggregateBisnisPeriod,
   buildBisnisCharts,
@@ -181,7 +181,7 @@ export function BisnisDashboard() {
                 <BarChart data={series}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} width={55} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Bar dataKey="penjualan" name="Penjualan" fill="#16A34A" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="biaya" name="HPP & Biaya" fill="#E11D48" radius={[4, 4, 0, 0]} />
@@ -204,7 +204,7 @@ export function BisnisDashboard() {
                 <LineChart data={series}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} width={55} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Line type="monotone" dataKey="laba" name="Laba Bersih" stroke="#0F766E" strokeWidth={2.5} dot={false} />
                 </LineChart>
@@ -223,7 +223,7 @@ export function BisnisDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topProducts} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
+                  <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={formatAxisNumber} />
                   <YAxis type="category" dataKey="nama" width={110} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Bar dataKey="omzet" name="Omzet" fill="#0F766E" radius={[0, 4, 4, 0]} />

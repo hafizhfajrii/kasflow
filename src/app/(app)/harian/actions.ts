@@ -3,13 +3,14 @@
 import { z } from 'zod';
 import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { DEFAULT_HARIAN_CATEGORIES } from '@/lib/harian/defaults';
-import type {
-  CategoryKind,
-  HarianCategory,
-  HarianTransaction,
-  HarianWallet,
-  TransactionKind,
-  WalletKind,
+import {
+  toTitleCase,
+  type CategoryKind,
+  type HarianCategory,
+  type HarianTransaction,
+  type HarianWallet,
+  type TransactionKind,
+  type WalletKind,
 } from '@/lib/harian/calculations';
 
 export type HarianDataset = {
@@ -27,6 +28,8 @@ const walletSchema = z.object({
 const categorySchema = z.object({
   nama: z.string().trim().min(1, 'Nama kategori wajib diisi.').max(50),
   jenis: z.enum(['masuk', 'keluar']),
+  warna: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#0F766E'),
+  icon: z.string().min(1).max(30).default('Tag'),
 });
 
 const transactionSchema = z.object({
@@ -60,7 +63,7 @@ export async function fetchHarianDataset(): Promise<HarianDataset> {
       .order('created_at', { ascending: true }),
     supabase
       .from('categories')
-      .select('id, nama, jenis, is_default, deleted_at')
+      .select('id, nama, jenis, warna, icon, is_default, deleted_at')
       .eq('user_id', user.id)
       .eq('space', 'harian')
       .is('deleted_at', null)
@@ -86,7 +89,7 @@ export async function fetchHarianDataset(): Promise<HarianDataset> {
     const { data: inserted } = await supabase
       .from('categories')
       .insert(seedRows)
-      .select('id, nama, jenis, is_default, deleted_at');
+      .select('id, nama, jenis, warna, icon, is_default, deleted_at');
     finalCategories = (inserted as HarianCategory[] | null) ?? [];
   }
 
@@ -156,6 +159,8 @@ export async function softDeleteHarianWallet(id: string): Promise<{ ok: boolean;
 export async function createHarianCategory(input: {
   nama: string;
   jenis: CategoryKind;
+  warna?: string;
+  icon?: string;
 }): Promise<{ ok: boolean; category?: HarianCategory; error?: string }> {
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) {
@@ -174,12 +179,14 @@ export async function createHarianCategory(input: {
     .insert({
       user_id: user.id,
       space: 'harian',
-      nama: parsed.data.nama,
+      nama: toTitleCase(parsed.data.nama),
       jenis: parsed.data.jenis,
+      warna: parsed.data.warna,
+      icon: parsed.data.icon,
       is_default: false,
       created_by: user.id,
     })
-    .select('id, nama, jenis, is_default, deleted_at')
+    .select('id, nama, jenis, warna, icon, is_default, deleted_at')
     .single();
 
   if (error || !data) return { ok: false, error: 'Gagal menambah kategori.' };
@@ -189,8 +196,10 @@ export async function createHarianCategory(input: {
 export async function updateHarianCategory(input: {
   id: string;
   nama: string;
+  warna?: string;
+  icon?: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const nama = input.nama.trim();
+  const nama = toTitleCase(input.nama);
   if (!nama) return { ok: false, error: 'Nama kategori wajib diisi.' };
   if (!isSupabaseConfigured()) return { ok: false, error: 'Mode pratinjau lokal.' };
 
@@ -200,9 +209,13 @@ export async function updateHarianCategory(input: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Sesi tidak ditemukan.' };
 
+  const updates: { nama: string; warna?: string; icon?: string } = { nama };
+  if (input.warna) updates.warna = input.warna;
+  if (input.icon) updates.icon = input.icon;
+
   const { error } = await supabase
     .from('categories')
-    .update({ nama })
+    .update(updates)
     .eq('id', input.id)
     .eq('user_id', user.id)
     .eq('space', 'harian');

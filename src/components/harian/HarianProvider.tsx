@@ -13,6 +13,7 @@ import {
 } from '@/app/(app)/harian/actions';
 import {
   getTodayWib,
+  toTitleCase,
   type CategoryKind,
   type HarianCategory,
   type HarianTransaction,
@@ -20,7 +21,7 @@ import {
   type TransactionKind,
   type WalletKind,
 } from '@/lib/harian/calculations';
-import { createInitialPreviewState } from '@/lib/harian/defaults';
+import { createInitialPreviewState, DEFAULT_HARIAN_CATEGORIES } from '@/lib/harian/defaults';
 
 const PREVIEW_STORAGE_KEY = 'kasflow-harian-preview-v1';
 
@@ -31,8 +32,8 @@ type HarianContextValue = {
   transactions: HarianTransaction[];
   addWallet: (input: { nama: string; jenis: WalletKind; saldo_awal: number }) => Promise<{ ok: boolean; error?: string }>;
   removeWallet: (id: string) => Promise<{ ok: boolean; error?: string }>;
-  addCategory: (input: { nama: string; jenis: CategoryKind }) => Promise<{ ok: boolean; error?: string }>;
-  renameCategory: (id: string, nama: string) => Promise<{ ok: boolean; error?: string }>;
+  addCategory: (input: { nama: string; jenis: CategoryKind; warna?: string; icon?: string }) => Promise<{ ok: boolean; error?: string }>;
+  updateCategory: (id: string, updates: { nama: string; warna?: string; icon?: string }) => Promise<{ ok: boolean; error?: string }>;
   removeCategory: (id: string) => Promise<{ ok: boolean; error?: string }>;
   addTransaction: (input: {
     wallet_id: string | null;
@@ -68,8 +69,20 @@ export function HarianProvider({
         const raw = localStorage.getItem(PREVIEW_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as HarianDataset;
+          const defaultMap = new Map(
+            DEFAULT_HARIAN_CATEGORIES.map((d) => [d.nama.toLowerCase(), d])
+          );
+          const hydratedCategories = (parsed.categories ?? []).map((c) => {
+            if (c.warna && c.icon) return c;
+            const match = defaultMap.get(c.nama.toLowerCase());
+            return {
+              ...c,
+              warna: c.warna ?? match?.warna ?? '#0F766E',
+              icon: c.icon ?? match?.icon ?? 'Tag',
+            };
+          });
           setWallets(parsed.wallets ?? []);
-          setCategories(parsed.categories ?? []);
+          setCategories(hydratedCategories);
           setTransactions(parsed.transactions ?? []);
         } else {
           const seeded = createInitialPreviewState(getTodayWib());
@@ -129,13 +142,16 @@ export function HarianProvider({
     return res;
   }
 
-  async function addCategory(input: { nama: string; jenis: CategoryKind }) {
-    if (!input.nama.trim()) return { ok: false, error: 'Nama kategori wajib diisi.' };
+  async function addCategory(input: { nama: string; jenis: CategoryKind; warna?: string; icon?: string }) {
+    const cleanName = toTitleCase(input.nama);
+    if (!cleanName) return { ok: false, error: 'Nama kategori wajib diisi.' };
     if (isPreview) {
       const category: HarianCategory = {
         id: `prev-c-${Date.now()}`,
-        nama: input.nama.trim(),
+        nama: cleanName,
         jenis: input.jenis,
+        warna: input.warna ?? '#0F766E',
+        icon: input.icon ?? 'Tag',
         is_default: false,
       };
       const next = [...categories, category];
@@ -143,24 +159,45 @@ export function HarianProvider({
       persistPreview({ wallets, categories: next, transactions });
       return { ok: true };
     }
-    const res = await createHarianCategory(input);
+    const res = await createHarianCategory({ ...input, nama: cleanName });
     if (res.ok && res.category) {
       setCategories((prev) => [...prev, res.category!]);
     }
     return { ok: res.ok, error: res.error };
   }
 
-  async function renameCategory(id: string, nama: string) {
-    if (!nama.trim()) return { ok: false, error: 'Nama kategori wajib diisi.' };
+  async function updateCategory(id: string, updates: { nama: string; warna?: string; icon?: string }) {
+    const cleanName = toTitleCase(updates.nama);
+    if (!cleanName) return { ok: false, error: 'Nama kategori wajib diisi.' };
     if (isPreview) {
-      const next = categories.map((c) => (c.id === id ? { ...c, nama: nama.trim() } : c));
+      const next = categories.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              nama: cleanName,
+              warna: updates.warna ?? c.warna,
+              icon: updates.icon ?? c.icon,
+            }
+          : c
+      );
       setCategories(next);
       persistPreview({ wallets, categories: next, transactions });
       return { ok: true };
     }
-    const res = await updateHarianCategory({ id, nama });
+    const res = await updateHarianCategory({ id, nama: cleanName, warna: updates.warna, icon: updates.icon });
     if (res.ok) {
-      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, nama: nama.trim() } : c)));
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                nama: cleanName,
+                warna: updates.warna ?? c.warna,
+                icon: updates.icon ?? c.icon,
+              }
+            : c
+        )
+      );
     }
     return res;
   }
@@ -232,7 +269,7 @@ export function HarianProvider({
         addWallet,
         removeWallet,
         addCategory,
-        renameCategory,
+        updateCategory,
         removeCategory,
         addTransaction,
         removeTransaction,

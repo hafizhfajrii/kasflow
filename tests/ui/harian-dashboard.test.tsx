@@ -37,7 +37,7 @@ describe('HarianDashboard', () => {
       </HarianProvider>
     );
 
-    expect(screen.getByText('Total Saldo')).toBeInTheDocument();
+    expect(screen.queryByText('Total Saldo')).toBeNull();
     expect(screen.getByText('Pemasukan Periode Ini')).toBeInTheDocument();
     expect(screen.getByText('Pengeluaran Periode Ini')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Filter periode' })).toBeInTheDocument();

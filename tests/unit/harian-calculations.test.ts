@@ -10,6 +10,7 @@ import {
   formatRupiah,
   getBucketGranularity,
   getPeriodRange,
+  toTitleCase,
   type HarianWallet,
   type HarianCategory,
   type HarianTransaction,
@@ -21,9 +22,9 @@ const wallets: HarianWallet[] = [
 ];
 
 const categories: HarianCategory[] = [
-  { id: 'c1', nama: 'Gaji', jenis: 'masuk' },
-  { id: 'c2', nama: 'Makan', jenis: 'keluar' },
-  { id: 'c3', nama: 'Transport', jenis: 'keluar' },
+  { id: 'c1', nama: 'Gaji', jenis: 'masuk', warna: '#16A34A', icon: 'Briefcase' },
+  { id: 'c2', nama: 'Makan', jenis: 'keluar', warna: '#F97316', icon: 'Utensils' },
+  { id: 'c3', nama: 'Transport', jenis: 'keluar', warna: '#0EA5E9', icon: 'Car' },
   { id: 'c4', nama: 'Listrik', jenis: 'keluar' },
   { id: 'c5', nama: 'Internet', jenis: 'keluar' },
   { id: 'c6', nama: 'Hiburan', jenis: 'keluar' },
@@ -111,17 +112,25 @@ describe('Harian pure calculations', () => {
     ];
     const slices = buildExpenseByCategory(manyExpenses, categories, '2026-12-01', '2026-12-31');
     expect(slices.length).toBe(6);
+    expect(slices[0].color).toBe('#F97316'); // uses category's custom color
+    expect(slices[1].color).toBe('#0EA5E9');
     expect(slices[5].name).toBe('Lainnya');
     expect(slices[5].value).toBe(300_000); // 200k + 100k
   });
 
-  it('builds income/expense series and balance trend series accurately', () => {
+  it('builds income/expense series with Indonesian short month labels (e.g. 01 Des) and balance trend', () => {
     const ie = buildIncomeExpenseSeries(txs, '2026-12-01', '2026-12-07');
+    expect(ie[0].label).toBe('01 Des');
     expect(ie.some((p) => p.masuk === 2_000_000)).toBe(true);
     expect(ie.some((p) => p.keluar === 50_000)).toBe(true);
 
     const trend = buildBalanceTrendSeries(wallets, txs, '2026-12-01', '2026-12-03');
     expect(trend[trend.length - 1].saldo).toBe(3_450_000);
+  });
+
+  it('converts category names to Title Case', () => {
+    expect(toTitleCase('makan dan minum')).toBe('Makan Dan Minum');
+    expect(toTitleCase('  transportasi umum  ')).toBe('Transportasi Umum');
   });
 
   it('formats rupiah in Indonesian locale', () => {

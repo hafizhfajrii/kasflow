@@ -21,11 +21,13 @@ import {
   buildExpenseByCategory,
   buildIncomeExpenseSeries,
   calculatePeriodSummary,
-  calculateTotalBalance,
+  formatAxisNumber,
   formatRupiah,
+  formatShortDateId,
   getPeriodRange,
   getTodayWib,
 } from '@/lib/harian/calculations';
+import { CategoryIcon } from '@/lib/harian/category-icons';
 import { useHarian } from './HarianProvider';
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'last_month' | 'year' | 'custom';
@@ -64,11 +66,6 @@ export function HarianDashboard() {
     return getPeriodRange(preset);
   }, [preset, customStart, customEnd]);
 
-  const totalBalance = useMemo(
-    () => calculateTotalBalance(wallets, transactions),
-    [wallets, transactions]
-  );
-
   const summary = useMemo(
     () => calculatePeriodSummary(transactions, range.start, range.end),
     [transactions, range]
@@ -94,7 +91,7 @@ export function HarianDashboard() {
     [wallets, transactions, range]
   );
 
-  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c.nama])), [categories]);
+  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const recentTxs = transactions.slice(0, 5);
 
@@ -103,7 +100,7 @@ export function HarianDashboard() {
       {/* Header & Filter Periode */}
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Dashboard Harian</h1>
+          <h1 className="text-xl font-bold">Ringkasan Harian</h1>
           <p className="text-xs text-[var(--color-text-muted)]">
             {PERIOD_OPTIONS.find((o) => o.value === preset)?.label} ({range.start} s/d {range.end})
           </p>
@@ -157,16 +154,8 @@ export function HarianDashboard() {
         </div>
       </div>
 
-      {/* 3 Kartu Angka */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">Total Saldo</p>
-          <p className="text-2xl font-bold tabular-nums">{formatRupiah(totalBalance)}</p>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Akumulasi pemasukan − pengeluaran
-          </p>
-        </div>
-
+      {/* 2 Kartu Angka (Pemasukan & Pengeluaran) */}
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
           <p className="text-xs font-medium text-[var(--color-text-muted)]">Pemasukan Periode Ini</p>
           <p className="text-2xl font-bold tabular-nums text-[var(--color-income)]">
@@ -201,7 +190,7 @@ export function HarianDashboard() {
               <BarChart data={incomeExpenseData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} width={55} />
+                <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                 <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                 <Bar dataKey="masuk" name="Pemasukan" fill="#16A34A" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="keluar" name="Pengeluaran" fill="#E11D48" radius={[4, 4, 0, 0]} />
@@ -270,7 +259,7 @@ export function HarianDashboard() {
               <LineChart data={balanceTrendData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} width={60} />
+                <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                 <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                 <Line
                   type="monotone"
@@ -305,8 +294,9 @@ export function HarianDashboard() {
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">
             {recentTxs.map((tx) => {
-              const catName =
-                (tx.category_id && categoryMap.get(tx.category_id)) || 'Tanpa Kategori';
+              const cat = tx.category_id ? categoryMap.get(tx.category_id) : undefined;
+              const catName = cat?.nama || 'Tanpa Kategori';
+              const catColor = cat?.warna ?? '#0F766E';
               const prefix = tx.jenis === 'masuk' ? '+' : '−';
               const color =
                 tx.jenis === 'masuk'
@@ -315,12 +305,20 @@ export function HarianDashboard() {
 
               return (
                 <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{catName}</p>
-                    <p className="text-xs text-[var(--color-text-muted)] truncate">
-                      {tx.tanggal}
-                      {tx.catatan ? ` · ${tx.catatan}` : ''}
-                    </p>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
+                      style={{ backgroundColor: catColor }}
+                    >
+                      <CategoryIcon name={cat?.icon} className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{catName}</p>
+                      <p className="text-xs text-[var(--color-text-muted)] truncate">
+                        {formatShortDateId(tx.tanggal)}
+                        {tx.catatan ? ` · ${tx.catatan}` : ''}
+                      </p>
+                    </div>
                   </div>
                   <span className={`text-sm font-bold tabular-nums shrink-0 ${color}`}>
                     {prefix} {formatRupiah(tx.nominal)}

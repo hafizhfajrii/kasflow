@@ -1,22 +1,32 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { CategoryKind } from '@/lib/harian/calculations';
+import {
+  CATEGORY_COLOR_OPTIONS,
+  CATEGORY_ICON_OPTIONS,
+  CategoryIcon,
+} from '@/lib/harian/category-icons';
 import { useHarian } from '@/components/harian/HarianProvider';
 
 export default function KategoriHarianPage() {
-  const { categories, addCategory, renameCategory, removeCategory } = useHarian();
+  const { categories, addCategory, updateCategory, removeCategory } = useHarian();
   const [nama, setNama] = useState('');
   const [jenis, setJenis] = useState<CategoryKind>('keluar');
+  const [warna, setWarna] = useState<string>(CATEGORY_COLOR_OPTIONS[0]);
+  const [icon, setIcon] = useState<string>(CATEGORY_ICON_OPTIONS[0].name);
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [editingWarna, setEditingWarna] = useState<string>(CATEGORY_COLOR_OPTIONS[0]);
+  const [editingIcon, setEditingIcon] = useState<string>('Tag');
   const [error, setError] = useState<string | null>(null);
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = await addCategory({ nama, jenis });
+    const res = await addCategory({ nama, jenis, warna, icon });
     if (!res.ok) {
       setError(res.error ?? 'Gagal menambah kategori.');
       return;
@@ -24,8 +34,12 @@ export default function KategoriHarianPage() {
     setNama('');
   }
 
-  async function handleSaveRename(id: string) {
-    const res = await renameCategory(id, editingName);
+  async function handleSaveEdit(id: string) {
+    const res = await updateCategory(id, {
+      nama: editingName,
+      warna: editingWarna,
+      icon: editingIcon,
+    });
     if (res.ok) {
       setEditingId(null);
       setEditingName('');
@@ -38,24 +52,26 @@ export default function KategoriHarianPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Kategori Harian</h1>
+        <h1 className="text-xl font-bold">Kategori</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
-          Atur kategori pemasukan dan pengeluaran pribadi Anda.
+          Kelola kategori pemasukan dan pengeluaran.
         </p>
       </div>
 
+      {/* Form Tambah Kategori */}
       <form
         onSubmit={handleAdd}
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3"
+        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4"
       >
         <h2 className="text-base font-bold">Tambah Kategori</h2>
         {error && <p className="text-sm text-[var(--color-expense)]">{error}</p>}
+
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             required
             value={nama}
             onChange={(e) => setNama(e.target.value)}
-            placeholder="Nama kategori baru"
+            placeholder="Nama kategori"
             className="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm"
           />
           <select
@@ -66,16 +82,64 @@ export default function KategoriHarianPage() {
             <option value="keluar">Pengeluaran</option>
             <option value="masuk">Pemasukan</option>
           </select>
-          <button
-            type="submit"
-            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Tambah
-          </button>
         </div>
+
+        {/* Pilihan Warna */}
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">Warna</p>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_COLOR_OPTIONS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                onClick={() => setWarna(hex)}
+                aria-label={`Pilih warna ${hex}`}
+                className={`h-8 w-8 rounded-full border-2 transition-transform cursor-pointer ${
+                  warna === hex ? 'border-[var(--color-text)] scale-110' : 'border-transparent'
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Pilihan Ikon */}
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">Ikon</p>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_ICON_OPTIONS.map((opt) => {
+              const IconComp = opt.icon;
+              const selected = icon === opt.name;
+              return (
+                <button
+                  key={opt.name}
+                  type="button"
+                  onClick={() => setIcon(opt.name)}
+                  title={opt.label}
+                  aria-label={`Ikon ${opt.label}`}
+                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border text-xs cursor-pointer transition-colors ${
+                    selected
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <IconComp className="h-4 w-4" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          Tambah
+        </button>
       </form>
 
+      {/* Daftar Kategori */}
       <div className="grid gap-4 md:grid-cols-2">
         {[
           { title: 'Pengeluaran', items: keluarCats, accent: 'text-[var(--color-expense)]' },
@@ -87,52 +151,109 @@ export default function KategoriHarianPage() {
           >
             <h2 className={`text-base font-bold ${group.accent}`}>{group.title}</h2>
             <ul className="divide-y divide-[var(--color-border)]">
-              {group.items.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2 py-2">
-                  {editingId === c.id ? (
-                    <div className="flex flex-1 items-center gap-2">
-                      <input
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        className="flex-1 min-h-[40px] rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleSaveRename(c.id)}
-                        aria-label="Simpan nama"
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-primary)] hover:bg-[var(--color-bg)] cursor-pointer"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <span className="text-sm font-medium">{c.nama}</span>
-                      <div className="flex items-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingId(c.id);
-                            setEditingName(c.nama);
-                          }}
-                          aria-label={`Ubah ${c.nama}`}
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] cursor-pointer"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeCategory(c.id)}
-                          aria-label={`Hapus ${c.nama}`}
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-expense)] cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+              {group.items.map((c) => {
+                const catColor = c.warna ?? '#0F766E';
+                return (
+                  <li key={c.id} className="py-2.5">
+                    {editingId === c.id ? (
+                      <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            className="flex-1 min-h-[40px] rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEdit(c.id)}
+                            aria-label="Simpan kategori"
+                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg bg-[var(--color-primary)] text-white cursor-pointer"
+                          >
+                            <Check className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            aria-label="Batal edit"
+                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] cursor-pointer"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {CATEGORY_COLOR_OPTIONS.map((hex) => (
+                            <button
+                              key={hex}
+                              type="button"
+                              onClick={() => setEditingWarna(hex)}
+                              className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
+                                editingWarna === hex ? 'border-[var(--color-text)] scale-110' : 'border-transparent'
+                              }`}
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {CATEGORY_ICON_OPTIONS.map((opt) => {
+                            const IconComp = opt.icon;
+                            return (
+                              <button
+                                key={opt.name}
+                                type="button"
+                                onClick={() => setEditingIcon(opt.name)}
+                                className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
+                                  editingIcon === opt.name
+                                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                                    : 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-muted)]'
+                                }`}
+                              >
+                                <IconComp className="h-3.5 w-3.5" />
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </>
-                  )}
-                </li>
-              ))}
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
+                            style={{ backgroundColor: catColor }}
+                          >
+                            <CategoryIcon name={c.icon} className="h-4 w-4" />
+                          </span>
+                          <span className="text-sm font-medium truncate">{c.nama}</span>
+                        </div>
+                        <div className="flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(c.id);
+                              setEditingName(c.nama);
+                              setEditingWarna(catColor);
+                              setEditingIcon(c.icon ?? 'Tag');
+                            }}
+                            aria-label={`Ubah ${c.nama}`}
+                            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] cursor-pointer"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeCategory(c.id)}
+                            aria-label={`Hapus ${c.nama}`}
+                            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-expense)] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
