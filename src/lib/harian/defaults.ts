@@ -18,11 +18,6 @@ export function createInitialPreviewState(today: string): {
   categories: HarianCategory[];
   transactions: HarianTransaction[];
 } {
-  const wallets: HarianWallet[] = [
-    { id: 'prev-w1', nama: 'Dompet Tunai', jenis: 'tunai', saldo_awal: 500_000 },
-    { id: 'prev-w2', nama: 'Rekening Bank', jenis: 'bank', saldo_awal: 2_500_000 },
-  ];
-
   const categories: HarianCategory[] = DEFAULT_HARIAN_CATEGORIES.map((c, idx) => ({
     id: `prev-c${idx + 1}`,
     ...c,
@@ -31,7 +26,7 @@ export function createInitialPreviewState(today: string): {
   const transactions: HarianTransaction[] = [
     {
       id: 'prev-t1',
-      wallet_id: 'prev-w2',
+      wallet_id: null,
       to_wallet_id: null,
       jenis: 'masuk',
       nominal: 4_500_000,
@@ -41,7 +36,7 @@ export function createInitialPreviewState(today: string): {
     },
     {
       id: 'prev-t2',
-      wallet_id: 'prev-w1',
+      wallet_id: null,
       to_wallet_id: null,
       jenis: 'keluar',
       nominal: 45_000,
@@ -51,5 +46,5 @@ export function createInitialPreviewState(today: string): {
     },
   ];
 
-  return { wallets, categories, transactions };
+  return { wallets: [], categories, transactions };
 }

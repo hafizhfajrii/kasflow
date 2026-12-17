@@ -1,14 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, AlertTriangle, X } from 'lucide-react';
-import {
-  calculateWalletBalance,
-  formatRupiah,
-  getTodayWib,
-  wouldCauseNegativeBalance,
-  type TransactionKind,
-} from '@/lib/harian/calculations';
+import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
+import { getTodayWib, type CategoryKind } from '@/lib/harian/calculations';
 import { useHarianOptional } from './HarianProvider';
 
 type QuickRecordModalProps = {
@@ -19,15 +13,12 @@ type QuickRecordModalProps = {
 export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
   const harian = useHarianOptional();
   const [step, setStep] = useState<'pick' | 'form'>('pick');
-  const [jenis, setJenis] = useState<TransactionKind>('keluar');
+  const [jenis, setJenis] = useState<CategoryKind>('keluar');
   const [nominalText, setNominalText] = useState('');
-  const [walletId, setWalletId] = useState('');
-  const [toWalletId, setToWalletId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [tanggal, setTanggal] = useState(getTodayWib());
   const [catatan, setCatatan] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [confirmNegative, setConfirmNegative] = useState(false);
   const [saving, setSaving] = useState(false);
 
   if (!open) return null;
@@ -60,28 +51,21 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
     );
   }
 
-  const activeWallets = harian.wallets;
-  const filteredCategories = harian.categories.filter(
-    (c) => c.jenis === (jenis === 'masuk' ? 'masuk' : 'keluar')
-  );
+  const filteredCategories = harian.categories.filter((c) => c.jenis === jenis);
 
   function resetAndClose() {
     setStep('pick');
     setNominalText('');
     setCatatan('');
     setError(null);
-    setConfirmNegative(false);
     onClose();
   }
 
-  function pickKind(kind: TransactionKind) {
+  function pickKind(kind: CategoryKind) {
     setJenis(kind);
     setError(null);
-    setConfirmNegative(false);
     setTanggal(getTodayWib());
-    setWalletId(activeWallets[0]?.id ?? '');
-    setToWalletId(activeWallets[1]?.id ?? activeWallets[0]?.id ?? '');
-    const firstCat = harian?.categories.find((c) => c.jenis === (kind === 'masuk' ? 'masuk' : 'keluar'));
+    const firstCat = harian?.categories.find((c) => c.jenis === kind);
     setCategoryId(firstCat?.id ?? '');
     setStep('form');
   }
@@ -92,9 +76,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
       setNominalText('');
       return;
     }
-    const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    setNominalText(formatted);
-    setConfirmNegative(false);
+    setNominalText(digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
   }
 
   const parsedNominal = Number(nominalText.replace(/\./g, '') || '0');
@@ -104,36 +86,18 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
     if (!harian) return;
     setError(null);
 
-    if (activeWallets.length === 0) {
-      setError('Buat minimal 1 dompet terlebih dahulu.');
-      return;
-    }
     if (parsedNominal <= 0) {
       setError('Masukkan nominal lebih dari Rp 0.');
       return;
     }
 
-    const selectedWallet = activeWallets.find((w) => w.id === walletId) ?? activeWallets[0];
-    if (!selectedWallet) {
-      setError('Pilih dompet terlebih dahulu.');
-      return;
-    }
-
-    if (jenis !== 'masuk') {
-      const currentBal = calculateWalletBalance(selectedWallet, harian.transactions);
-      if (wouldCauseNegativeBalance(currentBal, parsedNominal) && !confirmNegative) {
-        setConfirmNegative(true);
-        return;
-      }
-    }
-
     setSaving(true);
     const res = await harian.addTransaction({
-      wallet_id: selectedWallet.id,
-      to_wallet_id: jenis === 'transfer' ? toWalletId : null,
+      wallet_id: null,
+      to_wallet_id: null,
       jenis,
       nominal: parsedNominal,
-      category_id: jenis === 'transfer' ? null : categoryId || null,
+      category_id: categoryId || null,
       tanggal,
       catatan: catatan.trim(),
     });
@@ -161,9 +125,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
               ? 'Catat di Ruang Harian'
               : jenis === 'masuk'
                 ? 'Catat Pemasukan'
-                : jenis === 'keluar'
-                  ? 'Catat Pengeluaran'
-                  : 'Transfer Antar Dompet'}
+                : 'Catat Pengeluaran'}
           </h2>
           <button
             type="button"
@@ -200,35 +162,12 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
                 <p className="text-xs text-[var(--color-text-muted)]">Gaji, bonus, pendapatan lain</p>
               </div>
             </button>
-
-            <button
-              type="button"
-              onClick={() => pickKind('transfer')}
-              className="min-h-[52px] flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-left hover:border-[var(--color-primary)] transition-colors cursor-pointer"
-            >
-              <ArrowLeftRight className="h-5 w-5 text-[var(--color-primary)]" />
-              <div>
-                <p className="text-sm font-semibold">Transfer Antar Dompet</p>
-                <p className="text-xs text-[var(--color-text-muted)]">Pindah saldo antar tunai/bank/e-wallet</p>
-              </div>
-            </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {error && (
               <div className="rounded-xl bg-[var(--color-expense)]/10 px-3.5 py-2 text-xs text-[var(--color-expense)]">
                 {error}
-              </div>
-            )}
-
-            {confirmNegative && (
-              <div className="rounded-xl border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 p-3 text-xs space-y-2">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--color-warning)] mt-0.5" />
-                  <p>
-                    Transaksi sebesar <strong>{formatRupiah(parsedNominal)}</strong> akan membuat saldo dompet menjadi negatif. Tekan simpan lagi untuk konfirmasi.
-                  </p>
-                </div>
               </div>
             )}
 
@@ -248,65 +187,22 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="tx-wallet" className="block text-xs font-medium mb-1">
-                  {jenis === 'transfer' ? 'Dari Dompet' : 'Dompet'}
-                </label>
-                <select
-                  id="tx-wallet"
-                  value={walletId}
-                  onChange={(e) => {
-                    setWalletId(e.target.value);
-                    setConfirmNegative(false);
-                  }}
-                  className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                >
-                  {activeWallets.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {jenis === 'transfer' ? (
-                <div>
-                  <label htmlFor="tx-to-wallet" className="block text-xs font-medium mb-1">
-                    Ke Dompet
-                  </label>
-                  <select
-                    id="tx-to-wallet"
-                    value={toWalletId}
-                    onChange={(e) => setToWalletId(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                  >
-                    {activeWallets.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.nama}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label htmlFor="tx-category" className="block text-xs font-medium mb-1">
-                    Kategori
-                  </label>
-                  <select
-                    id="tx-category"
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                  >
-                    {filteredCategories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nama}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+            <div>
+              <label htmlFor="tx-category" className="block text-xs font-medium mb-1">
+                Kategori
+              </label>
+              <select
+                id="tx-category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
+              >
+                {filteredCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nama}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -351,7 +247,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
                 disabled={saving}
                 className="flex-1 min-h-[44px] rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60 cursor-pointer"
               >
-                {confirmNegative ? 'Konfirmasi & Simpan' : saving ? 'Menyimpan...' : 'Simpan'}
+                {saving ? 'Menyimpan...' : 'Simpan'}
               </button>
             </div>
           </form>

@@ -9,6 +9,7 @@ import {
   buildBalanceTrendSeries,
   formatRupiah,
   getBucketGranularity,
+  getPeriodRange,
   type HarianWallet,
   type HarianCategory,
   type HarianTransaction,
@@ -125,5 +126,20 @@ describe('Harian pure calculations', () => {
 
   it('formats rupiah in Indonesian locale', () => {
     expect(formatRupiah(1_250_000)).toBe('Rp 1.250.000');
+  });
+
+  it('computes 7d, 30d, and last_month period ranges accurately', () => {
+    expect(getPeriodRange('7d', '2026-12-17')).toEqual({
+      start: '2026-12-11',
+      end: '2026-12-17',
+      prevStart: '2026-12-04',
+      prevEnd: '2026-12-10',
+    });
+    expect(getPeriodRange('last_month', '2026-12-17')).toEqual({
+      start: '2026-11-01',
+      end: '2026-11-30',
+      prevStart: '2026-10-01',
+      prevEnd: '2026-10-31',
+    });
   });
 });

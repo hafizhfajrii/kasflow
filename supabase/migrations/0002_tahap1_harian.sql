@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   space text NOT NULL CHECK (space IN ('harian', 'bisnis')),
   business_id uuid,
-  wallet_id uuid NOT NULL REFERENCES public.wallets(id),
+  wallet_id uuid REFERENCES public.wallets(id),
   to_wallet_id uuid REFERENCES public.wallets(id),
   jenis text NOT NULL CHECK (jenis IN ('masuk', 'keluar', 'transfer')),
   nominal bigint NOT NULL CHECK (nominal > 0),

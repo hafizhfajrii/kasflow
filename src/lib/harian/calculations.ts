@@ -20,7 +20,7 @@ export type HarianCategory = {
 
 export type HarianTransaction = {
   id: string;
-  wallet_id: string;
+  wallet_id: string | null;
   to_wallet_id: string | null;
   jenis: TransactionKind;
   nominal: number;
@@ -74,9 +74,17 @@ export function calculateTotalBalance(
   wallets: HarianWallet[],
   transactions: HarianTransaction[]
 ): number {
-  return wallets
-    .filter(isActive)
-    .reduce((sum, w) => sum + calculateWalletBalance(w, transactions), 0);
+  const activeWallets = wallets.filter(isActive);
+  if (activeWallets.length === 0) {
+    let balance = 0;
+    for (const tx of transactions) {
+      if (!isActive(tx)) continue;
+      if (tx.jenis === 'masuk') balance += tx.nominal;
+      else if (tx.jenis === 'keluar') balance -= tx.nominal;
+    }
+    return balance;
+  }
+  return activeWallets.reduce((sum, w) => sum + calculateWalletBalance(w, transactions), 0);
 }
 
 export function wouldCauseNegativeBalance(currentBalance: number, nominal: number): boolean {
@@ -121,7 +129,7 @@ export function getTodayWib(): string {
 }
 
 export function getPeriodRange(
-  preset: 'today' | 'week' | 'month' | 'year',
+  preset: 'today' | 'week' | '7d' | '30d' | 'month' | 'last_month' | 'year',
   refDate: string = getTodayWib()
 ): { start: string; end: string; prevStart: string; prevEnd: string } {
   const d = parseIsoDate(refDate);
@@ -131,6 +139,22 @@ export function getPeriodRange(
     prev.setUTCDate(prev.getUTCDate() - 1);
     const p = toIsoDate(prev);
     return { start: refDate, end: refDate, prevStart: p, prevEnd: p };
+  }
+
+  if (preset === '7d' || preset === '30d') {
+    const days = preset === '7d' ? 7 : 30;
+    const startD = new Date(d);
+    startD.setUTCDate(d.getUTCDate() - (days - 1));
+    const prevEndD = new Date(startD);
+    prevEndD.setUTCDate(startD.getUTCDate() - 1);
+    const prevStartD = new Date(prevEndD);
+    prevStartD.setUTCDate(prevEndD.getUTCDate() - (days - 1));
+    return {
+      start: toIsoDate(startD),
+      end: refDate,
+      prevStart: toIsoDate(prevStartD),
+      prevEnd: toIsoDate(prevEndD),
+    };
   }
 
   if (preset === 'week') {
@@ -157,6 +181,19 @@ export function getPeriodRange(
     const endD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
     const prevStartD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
     const prevEndD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0));
+    return {
+      start: toIsoDate(startD),
+      end: toIsoDate(endD),
+      prevStart: toIsoDate(prevStartD),
+      prevEnd: toIsoDate(prevEndD),
+    };
+  }
+
+  if (preset === 'last_month') {
+    const startD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
+    const endD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0));
+    const prevStartD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 2, 1));
+    const prevEndD = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 0));
     return {
       start: toIsoDate(startD),
       end: toIsoDate(endD),

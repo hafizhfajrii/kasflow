@@ -28,7 +28,17 @@ import {
 } from '@/lib/harian/calculations';
 import { useHarian } from './HarianProvider';
 
-type PeriodPreset = 'today' | 'week' | 'month' | 'year' | 'custom';
+type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'last_month' | 'year' | 'custom';
+
+const PERIOD_OPTIONS: Array<{ value: PeriodPreset; label: string }> = [
+  { value: 'today', label: 'Hari Ini' },
+  { value: '7d', label: '7 Hari' },
+  { value: '30d', label: '30 Hari' },
+  { value: 'month', label: 'Bulan Ini' },
+  { value: 'last_month', label: 'Bulan Lalu' },
+  { value: 'year', label: 'Tahun Ini' },
+  { value: 'custom', label: 'Kustom' },
+];
 
 function formatDeltaLabel(current: number, previous: number): string {
   if (previous === 0) {
@@ -84,7 +94,6 @@ export function HarianDashboard() {
     [wallets, transactions, range]
   );
 
-  const walletMap = useMemo(() => new Map(wallets.map((w) => [w.id, w.nama])), [wallets]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c.nama])), [categories]);
 
   const recentTxs = transactions.slice(0, 5);
@@ -92,43 +101,56 @@ export function HarianDashboard() {
   return (
     <div className="space-y-6">
       {/* Header & Filter Periode */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-xl font-bold">Dashboard Harian</h1>
-          <p className="text-sm text-[var(--color-text-muted)]">
-            Ringkasan saldo dan arus kas pribadi ({range.start} s/d {range.end})
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {PERIOD_OPTIONS.find((o) => o.value === preset)?.label} ({range.start} s/d {range.end})
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
+        <div className="flex flex-col items-start lg:items-end gap-2">
+          <div
+            role="group"
             aria-label="Filter periode"
-            value={preset}
-            onChange={(e) => setPreset(e.target.value as PeriodPreset)}
-            className="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 text-sm font-medium"
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
           >
-            <option value="today">Hari ini</option>
-            <option value="week">Minggu ini</option>
-            <option value="month">Bulan ini</option>
-            <option value="year">Tahun ini</option>
-            <option value="custom">Rentang kustom</option>
-          </select>
+            {PERIOD_OPTIONS.map((opt) => {
+              const active = preset === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setPreset(opt.value)}
+                  aria-pressed={active}
+                  className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
 
           {preset === 'custom' && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="date"
                 aria-label="Tanggal mulai"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs"
               />
+              <span className="text-xs text-[var(--color-text-muted)]">s/d</span>
               <input
                 type="date"
                 aria-label="Tanggal akhir"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm"
+                className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs"
               />
             </div>
           )}
@@ -141,7 +163,7 @@ export function HarianDashboard() {
           <p className="text-xs font-medium text-[var(--color-text-muted)]">Total Saldo</p>
           <p className="text-2xl font-bold tabular-nums">{formatRupiah(totalBalance)}</p>
           <p className="text-xs text-[var(--color-text-muted)]">
-            {wallets.length} dompet aktif
+            Akumulasi pemasukan − pengeluaran
           </p>
         </div>
 
@@ -283,25 +305,20 @@ export function HarianDashboard() {
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">
             {recentTxs.map((tx) => {
-              const walletName = walletMap.get(tx.wallet_id) ?? 'Dompet';
               const catName =
-                tx.jenis === 'transfer'
-                  ? `Transfer (${walletName})`
-                  : (tx.category_id && categoryMap.get(tx.category_id)) || 'Tanpa Kategori';
-              const prefix = tx.jenis === 'masuk' ? '+' : tx.jenis === 'keluar' ? '−' : '⇄';
+                (tx.category_id && categoryMap.get(tx.category_id)) || 'Tanpa Kategori';
+              const prefix = tx.jenis === 'masuk' ? '+' : '−';
               const color =
                 tx.jenis === 'masuk'
                   ? 'text-[var(--color-income)]'
-                  : tx.jenis === 'keluar'
-                    ? 'text-[var(--color-expense)]'
-                    : 'text-[var(--color-text-muted)]';
+                  : 'text-[var(--color-expense)]';
 
               return (
                 <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{catName}</p>
                     <p className="text-xs text-[var(--color-text-muted)] truncate">
-                      {tx.tanggal} · {walletName}
+                      {tx.tanggal}
                       {tx.catatan ? ` · ${tx.catatan}` : ''}
                     </p>
                   </div>

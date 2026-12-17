@@ -30,8 +30,8 @@ const categorySchema = z.object({
 });
 
 const transactionSchema = z.object({
-  wallet_id: z.string().min(1, 'Dompet wajib dipilih.'),
-  to_wallet_id: z.string().nullable(),
+  wallet_id: z.string().nullable().default(null),
+  to_wallet_id: z.string().nullable().default(null),
   jenis: z.enum(['masuk', 'keluar', 'transfer']),
   nominal: z.number().int().positive('Nominal harus lebih dari 0.'),
   category_id: z.string().nullable(),
@@ -229,7 +229,7 @@ export async function softDeleteHarianCategory(id: string): Promise<{ ok: boolea
 }
 
 export async function createHarianTransaction(input: {
-  wallet_id: string;
+  wallet_id: string | null;
   to_wallet_id: string | null;
   jenis: TransactionKind;
   nominal: number;

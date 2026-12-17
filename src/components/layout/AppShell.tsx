@@ -36,7 +36,6 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
       ? [
           { href: '/harian', label: 'Dashboard', icon: LayoutDashboard },
           { href: '/harian/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
-          { href: '/harian/dompet', label: 'Dompet', icon: Wallet },
           { href: '/harian/kategori', label: 'Kategori', icon: Tags },
           { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
         ]
@@ -95,7 +94,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
               className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>+ Catat</span>
+              <span>Catat</span>
             </button>
           </div>
         </div>

@@ -35,7 +35,7 @@ type HarianContextValue = {
   renameCategory: (id: string, nama: string) => Promise<{ ok: boolean; error?: string }>;
   removeCategory: (id: string) => Promise<{ ok: boolean; error?: string }>;
   addTransaction: (input: {
-    wallet_id: string;
+    wallet_id: string | null;
     to_wallet_id: string | null;
     jenis: TransactionKind;
     nominal: number;
@@ -178,7 +178,7 @@ export function HarianProvider({
   }
 
   async function addTransaction(input: {
-    wallet_id: string;
+    wallet_id: string | null;
     to_wallet_id: string | null;
     jenis: TransactionKind;
     nominal: number;

@@ -16,6 +16,6 @@ describe('AppShell', () => {
     );
     expect(screen.getByRole('link', { name: /harian/i })).toHaveAttribute('href', '/harian');
     expect(screen.getByRole('link', { name: /bisnis/i })).toHaveAttribute('href', '/bisnis');
-    expect(screen.getByRole('button', { name: /\+ catat/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /catat/i })).toBeInTheDocument();
   });
 });

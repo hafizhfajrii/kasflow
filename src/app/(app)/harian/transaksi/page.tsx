@@ -8,11 +8,10 @@ import { useHarian } from '@/components/harian/HarianProvider';
 type PeriodFilter = 'all' | 'today' | 'week' | 'month' | 'year';
 
 export default function TransaksiHarianPage() {
-  const { transactions, wallets, categories, removeTransaction } = useHarian();
+  const { transactions, categories, removeTransaction } = useHarian();
   const [search, setSearch] = useState('');
   const [period, setPeriod] = useState<PeriodFilter>('month');
 
-  const walletMap = useMemo(() => new Map(wallets.map((w) => [w.id, w.nama])), [wallets]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c.nama])), [categories]);
 
   const filtered = useMemo(() => {
@@ -22,22 +21,17 @@ export default function TransaksiHarianPage() {
     return transactions.filter((tx) => {
       if (range && (tx.tanggal < range.start || tx.tanggal > range.end)) return false;
       if (!q) return true;
-      const wName = (walletMap.get(tx.wallet_id) ?? '').toLowerCase();
-      const cName = (tx.category_id ? categoryMap.get(tx.category_id) ?? '' : 'transfer').toLowerCase();
-      return (
-        tx.catatan.toLowerCase().includes(q) ||
-        wName.includes(q) ||
-        cName.includes(q)
-      );
+      const cName = (tx.category_id ? categoryMap.get(tx.category_id) ?? '' : '').toLowerCase();
+      return tx.catatan.toLowerCase().includes(q) || cName.includes(q);
     });
-  }, [transactions, period, search, walletMap, categoryMap]);
+  }, [transactions, period, search, categoryMap]);
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-bold">Transaksi Harian</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
-          Riwayat pemasukan, pengeluaran, dan transfer antar dompet.
+          Riwayat pemasukan dan pengeluaran pribadi Anda.
         </p>
       </div>
 
@@ -48,7 +42,7 @@ export default function TransaksiHarianPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari catatan, kategori, atau dompet..."
+            placeholder="Cari catatan atau kategori..."
             className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-10 pr-3.5 text-sm"
           />
         </div>
@@ -75,26 +69,20 @@ export default function TransaksiHarianPage() {
       ) : (
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] divide-y divide-[var(--color-border)]">
           {filtered.map((tx) => {
-            const walletName = walletMap.get(tx.wallet_id) ?? 'Dompet';
-            const targetName = tx.to_wallet_id ? walletMap.get(tx.to_wallet_id) ?? 'Dompet' : '';
-            const catName = tx.jenis === 'transfer'
-              ? `Transfer: ${walletName} → ${targetName}`
-              : (tx.category_id && categoryMap.get(tx.category_id)) || 'Tanpa Kategori';
-
-            const prefix = tx.jenis === 'masuk' ? '+' : tx.jenis === 'keluar' ? '−' : '⇄';
+            const catName =
+              (tx.category_id && categoryMap.get(tx.category_id)) || 'Tanpa Kategori';
+            const prefix = tx.jenis === 'masuk' ? '+' : '−';
             const amountColor =
               tx.jenis === 'masuk'
                 ? 'text-[var(--color-income)]'
-                : tx.jenis === 'keluar'
-                  ? 'text-[var(--color-expense)]'
-                  : 'text-[var(--color-text-muted)]';
+                : 'text-[var(--color-expense)]';
 
             return (
               <div key={tx.id} className="flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{catName}</p>
                   <p className="text-xs text-[var(--color-text-muted)] truncate">
-                    {tx.tanggal} · {walletName}
+                    {tx.tanggal}
                     {tx.catatan ? ` · ${tx.catatan}` : ''}
                   </p>
                 </div>
