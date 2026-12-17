@@ -1,0 +1,246 @@
+'use server';
+
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminSupabaseClient } from '@/lib/supabase/admin';
+import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
+import {
+  checkLoginRateLimit,
+  clearLoginFailures,
+  recordLoginFailure,
+} from '@/lib/auth/rate-limit';
+
+export type ActionResult = {
+  ok: boolean;
+  error?: string;
+};
+
+export type SessionInfo = {
+  id: string;
+  device_label: string;
+  last_active_at: string;
+  created_at: string;
+};
+
+export async function signUpWithUsername(input: {
+  nama: string;
+  password: string;
+  deviceLabel?: string;
+}): Promise<ActionResult> {
+  const validated = validateAuthInput(input.nama, input.password);
+  if (!validated.ok) {
+    return { ok: false, error: validated.error };
+  }
+
+  const admin = createAdminSupabaseClient();
+
+  const { data: existing } = await admin
+    .from('profiles')
+    .select('id')
+    .eq('nama', validated.nama)
+    .maybeSingle();
+
+  if (existing) {
+    return { ok: false, error: 'Nama sudah dipakai, coba nama lain.' };
+  }
+
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: validated.email,
+    password: validated.password,
+    email_confirm: true,
+    user_metadata: { nama: validated.nama },
+  });
+
+  if (createError || !created.user) {
+    return { ok: false, error: 'Gagal membuat akun. Coba lagi.' };
+  }
+
+  const { error: profileError } = await admin.from('profiles').insert({
+    id: created.user.id,
+    nama: validated.nama,
+  });
+
+  if (profileError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { ok: false, error: 'Nama sudah dipakai, coba nama lain.' };
+  }
+
+  const server = await createServerSupabaseClient();
+  const { error: signInError } = await server.auth.signInWithPassword({
+    email: validated.email,
+    password: validated.password,
+  });
+
+  if (signInError) {
+    return { ok: false, error: 'Akun dibuat, tetapi gagal masuk otomatis. Silakan masuk manual.' };
+  }
+
+  await server.from('user_sessions')?.insert({
+    user_id: created.user.id,
+    device_label: input.deviceLabel || 'Perangkat Web',
+  });
+
+  return { ok: true };
+}
+
+export async function signInWithUsername(input: {
+  nama: string;
+  password: string;
+  deviceLabel?: string;
+}): Promise<ActionResult> {
+  const validated = validateAuthInput(input.nama, input.password);
+  if (!validated.ok) {
+    return { ok: false, error: 'Nama atau password salah.' };
+  }
+
+  const rateKey = `login:${validated.nama}`;
+  const limit = checkLoginRateLimit(rateKey);
+  if (!limit.allowed) {
+    const minutes = Math.ceil(limit.retryAfterSeconds / 60);
+    return {
+      ok: false,
+      error: `Terlalu banyak percobaan masuk. Coba lagi dalam ${minutes} menit.`,
+    };
+  }
+
+  const server = await createServerSupabaseClient();
+  const { data, error } = await server.auth.signInWithPassword({
+    email: validated.email,
+    password: validated.password,
+  });
+
+  if (error || !data.user) {
+    recordLoginFailure(rateKey);
+    return { ok: false, error: 'Nama atau password salah.' };
+  }
+
+  clearLoginFailures(rateKey);
+
+  await server.from('user_sessions')?.insert({
+    user_id: data.user.id,
+    device_label: input.deviceLabel || 'Perangkat Web',
+  });
+
+  return { ok: true };
+}
+
+export async function signOutCurrent(): Promise<ActionResult> {
+  const server = await createServerSupabaseClient();
+  const { error } = await server.auth.signOut();
+  if (error) {
+    return { ok: false, error: 'Gagal keluar dari akun.' };
+  }
+  return { ok: true };
+}
+
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+  signOutOthers: boolean;
+}): Promise<ActionResult> {
+  const parsedNew = passwordSchema.safeParse(input.newPassword);
+  if (!parsedNew.success) {
+    return { ok: false, error: parsedNew.error.issues[0]?.message ?? 'Password baru tidak valid.' };
+  }
+
+  const server = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+
+  if (!user || !user.email) {
+    return { ok: false, error: 'Sesi tidak ditemukan. Silakan masuk kembali.' };
+  }
+
+  const { error: verifyError } = await server.auth.signInWithPassword({
+    email: user.email,
+    password: input.currentPassword,
+  });
+
+  if (verifyError) {
+    return { ok: false, error: 'Password lama salah.' };
+  }
+
+  const { error: updateError } = await server.auth.updateUser({
+    password: parsedNew.data,
+  });
+
+  if (updateError) {
+    return { ok: false, error: 'Gagal memperbarui password.' };
+  }
+
+  if (input.signOutOthers) {
+    await server.auth.signOut({ scope: 'others' });
+  }
+
+  return { ok: true };
+}
+
+export async function listActiveSessions(): Promise<SessionInfo[]> {
+  const server = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+
+  if (!user) return [];
+
+  const { data } = await server
+    .from('user_sessions')
+    .select('id, device_label, last_active_at, created_at')
+    .eq('user_id', user.id)
+    .is('revoked_at', null)
+    .order('last_active_at', { ascending: false });
+
+  return (data as SessionInfo[]) ?? [];
+}
+
+export async function revokeSession(sessionId: string): Promise<ActionResult> {
+  const server = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: 'Sesi tidak ditemukan.' };
+  }
+
+  const { error } = await server
+    .from('user_sessions')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('id', sessionId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    return { ok: false, error: 'Gagal mengakhiri sesi perangkat.' };
+  }
+
+  return { ok: true };
+}
+
+export async function deleteOwnAccount(currentPassword: string): Promise<ActionResult> {
+  const server = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+
+  if (!user || !user.email) {
+    return { ok: false, error: 'Sesi tidak ditemukan.' };
+  }
+
+  const { error: verifyError } = await server.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+
+  if (verifyError) {
+    return { ok: false, error: 'Password salah. Penghapusan akun dibatalkan.' };
+  }
+
+  const admin = createAdminSupabaseClient();
+  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
+  if (deleteError) {
+    return { ok: false, error: 'Gagal menghapus akun.' };
+  }
+
+  await server.auth.signOut();
+  return { ok: true };
+}
