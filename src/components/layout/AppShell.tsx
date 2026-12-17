@@ -212,9 +212,41 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-sm text-[var(--color-text-muted)]">
-                Menu pencatatan Bisnis (Penjualan, Pengeluaran, Beli Stok) akan aktif di Tahap 2–4.
+              <p className="text-xs text-[var(--color-text-muted)] mb-3">
+                Pilih pencatatan cepat di Ruang Bisnis:
               </p>
+              <div className="grid gap-2">
+                {(!bisnis?.business || canAccessTab(bisnis.currentMember, 'penjualan')) && (
+                  <Link
+                    href="/bisnis/penjualan"
+                    onClick={() => setQuickOpen(false)}
+                    className="min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-semibold hover:border-[var(--color-primary)]"
+                  >
+                    <ShoppingBag className="h-4 w-4 text-[var(--color-income)]" />
+                    Catat Penjualan
+                  </Link>
+                )}
+                {(!bisnis?.business || canAccessTab(bisnis.currentMember, 'pengeluaran')) && (
+                  <Link
+                    href="/bisnis/pengeluaran"
+                    onClick={() => setQuickOpen(false)}
+                    className="min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-semibold hover:border-[var(--color-primary)]"
+                  >
+                    <Receipt className="h-4 w-4 text-[var(--color-expense)]" />
+                    Catat Pengeluaran
+                  </Link>
+                )}
+                {(!bisnis?.business || canAccessTab(bisnis.currentMember, 'stok')) && (
+                  <Link
+                    href="/bisnis/stok"
+                    onClick={() => setQuickOpen(false)}
+                    className="min-h-[44px] flex items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-semibold hover:border-[var(--color-primary)]"
+                  >
+                    <Boxes className="h-4 w-4 text-[var(--color-primary)]" />
+                    Beli Stok Barang
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         )
