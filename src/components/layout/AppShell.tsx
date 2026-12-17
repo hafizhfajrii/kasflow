@@ -1,0 +1,181 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  Briefcase,
+  LayoutDashboard,
+  Plus,
+  Settings,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
+
+type Space = 'harian' | 'bisnis';
+
+type AppShellProps = {
+  activeSpace?: Space;
+  userName: string;
+  children: ReactNode;
+};
+
+export function AppShell({ activeSpace, userName, children }: AppShellProps) {
+  const pathname = usePathname();
+  const [quickOpen, setQuickOpen] = useState(false);
+
+  const currentSpace: Space =
+    activeSpace ?? (pathname.startsWith('/bisnis') ? 'bisnis' : 'harian');
+
+  const navItems = [
+    {
+      href: currentSpace === 'bisnis' ? '/bisnis' : '/harian',
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+    },
+    {
+      href: '/pengaturan',
+      label: 'Pengaturan',
+      icon: Settings,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-3">
+            <span className="font-bold text-lg tracking-tight text-[var(--color-primary)]">
+              KasFlow
+            </span>
+            <nav
+              aria-label="Pengalih ruang"
+              className="inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+            >
+              <Link
+                href="/harian"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  currentSpace === 'harian'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Harian
+              </Link>
+              <Link
+                href="/bisnis"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  currentSpace === 'bisnis'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Briefcase className="h-3.5 w-3.5" />
+                Bisnis
+              </Link>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline text-xs font-medium text-[var(--color-text-muted)]">
+              @{userName}
+            </span>
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setQuickOpen(true)}
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>+ Catat</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex w-full max-w-6xl flex-1">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:flex w-56 shrink-0 flex-col gap-1 border-r border-[var(--color-border)] bg-[var(--color-card)] p-3">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`min-h-[44px] flex items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors ${
+                  active
+                    ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-semibold'
+                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">{children}</main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Navigasi bawah"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1"
+      >
+        <div className="flex items-center justify-around">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-3 text-[11px] font-medium ${
+                  active ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Quick Action Picker Modal/Sheet */}
+      {quickOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih jenis catatan"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-lg">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold">
+                Catat di Ruang {currentSpace === 'bisnis' ? 'Bisnis' : 'Harian'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setQuickOpen(false)}
+                aria-label="Tutup"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:bg-[var(--color-bg)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              Menu pencatatan cepat ({currentSpace === 'bisnis' ? 'Penjualan, Pengeluaran, Beli Stok' : 'Pemasukan, Pengeluaran, Transfer'}) akan aktif di tahap berikutnya.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
