@@ -5,16 +5,24 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ArrowLeftRight,
+  BarChart3,
   Briefcase,
   LayoutDashboard,
+  Package,
   Plus,
+  Receipt,
   Settings,
+  ShoppingBag,
+  Store,
   Tags,
   Wallet,
+  Boxes,
   X,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
+import { useBisnisOptional } from '@/components/bisnis/BisnisProvider';
+import { canAccessTab } from '@/lib/bisnis/permissions';
 
 type Space = 'harian' | 'bisnis';
 
@@ -27,9 +35,38 @@ type AppShellProps = {
 export function AppShell({ activeSpace, userName, children }: AppShellProps) {
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
+  const bisnis = useBisnisOptional();
 
   const currentSpace: Space =
     activeSpace ?? (pathname.startsWith('/bisnis') ? 'bisnis' : 'harian');
+
+  const bisnisNav = (() => {
+    const base = [{ href: '/bisnis', label: 'Dashboard', icon: LayoutDashboard, tab: 'dashboard' as const }];
+    if (!bisnis?.business) {
+      return [
+        ...base,
+        { href: '/bisnis/pengaturan', label: 'Buat Usaha', icon: Store, tab: 'dashboard' as const },
+      ];
+    }
+    const candidates = [
+      { href: '/bisnis', label: 'Dashboard', icon: LayoutDashboard, tab: 'dashboard' as const },
+      { href: '/bisnis/penjualan', label: 'Penjualan', icon: ShoppingBag, tab: 'penjualan' as const },
+      { href: '/bisnis/pengeluaran', label: 'Pengeluaran', icon: Receipt, tab: 'pengeluaran' as const },
+      { href: '/bisnis/produk', label: 'Produk', icon: Package, tab: 'produk' as const },
+      { href: '/bisnis/stok', label: 'Stok', icon: Boxes, tab: 'stok' as const },
+      { href: '/bisnis/laporan', label: 'Laporan', icon: BarChart3, tab: 'laporan' as const },
+    ].filter((item) => canAccessTab(bisnis.currentMember, item.tab));
+
+    if (bisnis.currentMember.peran === 'owner') {
+      candidates.push({
+        href: '/bisnis/pengaturan',
+        label: 'Kelola Usaha',
+        icon: Store,
+        tab: 'dashboard',
+      });
+    }
+    return candidates;
+  })();
 
   const navItems =
     currentSpace === 'harian'
@@ -40,8 +77,8 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
           { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
         ]
       : [
-          { href: '/bisnis', label: 'Dashboard', icon: LayoutDashboard },
-          { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+          ...bisnisNav,
+          { href: '/pengaturan', label: 'Akun', icon: Settings },
         ];
 
   return (

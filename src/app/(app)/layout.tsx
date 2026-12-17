@@ -4,21 +4,24 @@ import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase
 import { fetchHarianDataset } from '@/app/(app)/harian/actions';
 import { AppShell } from '@/components/layout/AppShell';
 import { HarianProvider } from '@/components/harian/HarianProvider';
+import { BisnisProvider } from '@/components/bisnis/BisnisProvider';
 
 async function AuthenticatedShell({ children }: { children: ReactNode }) {
   if (!isSupabaseConfigured()) {
     return (
-      <HarianProvider
-        isPreview={true}
-        initialData={{ wallets: [], categories: [], transactions: [] }}
-      >
-        <AppShell userName="demo_lokal">
-          <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
-            <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Data disimpan sementara di browser.
-          </div>
-          {children}
-        </AppShell>
-      </HarianProvider>
+      <BisnisProvider>
+        <HarianProvider
+          isPreview={true}
+          initialData={{ wallets: [], categories: [], transactions: [] }}
+        >
+          <AppShell userName="demo_lokal">
+            <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
+              <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Data disimpan sementara di browser.
+            </div>
+            {children}
+          </AppShell>
+        </HarianProvider>
+      </BisnisProvider>
     );
   }
 
@@ -39,9 +42,11 @@ async function AuthenticatedShell({ children }: { children: ReactNode }) {
   const userName = profile?.nama ?? (user.user_metadata?.nama as string | undefined) ?? 'pengguna';
 
   return (
-    <HarianProvider isPreview={false} initialData={harianData}>
-      <AppShell userName={userName}>{children}</AppShell>
-    </HarianProvider>
+    <BisnisProvider>
+      <HarianProvider isPreview={false} initialData={harianData}>
+        <AppShell userName={userName}>{children}</AppShell>
+      </HarianProvider>
+    </BisnisProvider>
   );
 }
 
