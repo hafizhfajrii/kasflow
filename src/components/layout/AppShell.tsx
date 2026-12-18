@@ -87,7 +87,7 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
         ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+    <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
       <ThemeSync />
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur">
@@ -218,52 +218,46 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
       {/* Mobile Bottom Navigation with Center Circular Catat Button */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(0,0,0,0.12)] px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
-        <div className="flex items-center justify-around">
-          {navItems.slice(0, Math.ceil(navItems.length / 2)).map((item) => {
+        {(() => {
+          const half = Math.ceil(navItems.length / 2);
+          const renderItem = (item: (typeof navItems)[number]) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`min-h-[44px] min-w-[56px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium ${
-                  active ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'
+                className={`flex-1 min-w-0 min-h-[46px] flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] leading-tight transition-colors ${
+                  active
+                    ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)] font-semibold'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] font-medium'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                {item.label}
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                <span className="truncate max-w-full">{item.label}</span>
               </Link>
             );
-          })}
+          };
 
-          <button
-            type="button"
-            onClick={() => setQuickOpen(true)}
-            aria-label="Catat transaksi"
-            className="-mt-6 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg ring-4 ring-[var(--color-card)] hover:bg-[var(--color-primary-hover)] active:scale-95 transition-transform cursor-pointer"
-          >
-            <Plus className="h-6 w-6" />
-          </button>
+          return (
+            <div className="flex items-center gap-1">
+              {navItems.slice(0, half).map(renderItem)}
 
-          {navItems.slice(Math.ceil(navItems.length / 2)).map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`min-h-[44px] min-w-[56px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium ${
-                  active ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'
-                }`}
+              <button
+                type="button"
+                onClick={() => setQuickOpen(true)}
+                aria-label="Catat transaksi"
+                className="-mt-6 mx-1 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg shadow-[var(--color-primary)]/30 ring-4 ring-[var(--color-bg)] hover:bg-[var(--color-primary-hover)] active:scale-95 transition-transform cursor-pointer"
               >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
+                <Plus className="h-6 w-6" />
+              </button>
+
+              {navItems.slice(half).map(renderItem)}
+            </div>
+          );
+        })()}
       </nav>
 
       {/* Quick Action Modal */}

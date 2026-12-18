@@ -185,8 +185,20 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={series}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), 'id')}
+                  />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Bar dataKey="penjualan" name="Penjualan" fill="#16A34A" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="biaya" name="HPP & Biaya" fill="#E11D48" radius={[4, 4, 0, 0]} />
@@ -207,8 +219,20 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), 'id')}
+                  />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Line type="monotone" dataKey="laba" name="Laba Bersih" stroke="#0F766E" strokeWidth={2.5} dot={false} />
                 </LineChart>
@@ -226,8 +250,21 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topProducts} layout="vertical">
-                  <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={formatAxisNumber} />
-                  <YAxis type="category" dataKey="nama" width={110} tick={{ fontSize: 11 }} />
+                  <XAxis
+                    type="number"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), 'id')}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="nama"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    width={110}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                  />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Bar dataKey="omzet" name="Omzet" fill="#0F766E" radius={[0, 4, 4, 0]} />
                 </BarChart>

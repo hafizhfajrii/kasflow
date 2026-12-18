@@ -41,7 +41,7 @@ describe('HarianDashboard', () => {
     expect(screen.queryByText('Total Saldo')).toBeNull();
     expect(screen.getByText('Pemasukan Periode Ini')).toBeInTheDocument();
     expect(screen.getByText('Pengeluaran Periode Ini')).toBeInTheDocument();
-    expect(screen.getByText('Rata-rata Pengeluaran')).toBeInTheDocument();
+    expect(screen.getByText('Rata-rata Pengeluaran / hari')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Filter periode' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '7 Hari' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bulan Lalu' })).toBeInTheDocument();

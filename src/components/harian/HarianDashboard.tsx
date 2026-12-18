@@ -121,19 +121,6 @@ export function HarianDashboard() {
     { value: 'custom', label: isEn ? 'Custom' : 'Kustom' },
   ];
 
-  function formatDeltaLabel(current: number, previous: number): string {
-    if (previous === 0) {
-      if (current === 0) return isEn ? 'Same as previous period' : 'Sama dengan periode lalu';
-      return isEn ? 'New in this period' : 'Baru di periode ini';
-    }
-    const pct = Math.round(((current - previous) / previous) * 100);
-    if (pct === 0) return isEn ? 'Same as previous period' : 'Sama dengan periode lalu';
-    if (isEn) {
-      return pct > 0 ? `Up ${pct}% from previous period` : `Down ${Math.abs(pct)}% from previous period`;
-    }
-    return pct > 0 ? `Naik ${pct}% dari periode lalu` : `Turun ${Math.abs(pct)}% dari periode lalu`;
-  }
-
   const range = useMemo(() => {
     if (preset === 'custom') {
       const start = customStart <= customEnd ? customStart : customEnd;
@@ -145,11 +132,6 @@ export function HarianDashboard() {
 
   const summary = useMemo(
     () => calculatePeriodSummary(transactions, range.start, range.end),
-    [transactions, range]
-  );
-
-  const prevSummary = useMemo(
-    () => calculatePeriodSummary(transactions, range.prevStart, range.prevEnd),
     [transactions, range]
   );
 
@@ -192,112 +174,117 @@ export function HarianDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Filter Periode */}
-      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-xl font-bold">{isEn ? 'Personal Summary' : 'Ringkasan Harian'}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {periodOptions.find((o) => o.value === preset)?.label} ({formatFullDateId(range.start)} s/d{' '}
-            {formatFullDateId(range.end)})
-          </p>
-        </div>
-
-        <div className="flex flex-col items-start lg:items-end gap-2">
-          <div
-            role="group"
-            aria-label="Filter periode"
-            className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
-          >
-            {periodOptions.map((opt) => {
-              const active = preset === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    setPreset(opt.value);
-                    setSelectedSliceName(null);
-                  }}
-                  aria-pressed={active}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+      {/* Kartu Utama: Header + Filter Periode + 3 Tile Ringkasan */}
+      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-3.5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-xl font-bold">{isEn ? 'Personal Summary' : 'Ringkasan Harian'}</h1>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {periodOptions.find((o) => o.value === preset)?.label} ({formatFullDateId(range.start)} s/d{' '}
+              {formatFullDateId(range.end)})
+            </p>
           </div>
 
-          {preset === 'custom' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-40">
-                <DatePickerId value={customStart} onChange={setCustomStart} ariaLabel="Tanggal mulai" />
-              </div>
-              <span className="text-xs text-[var(--color-text-muted)]">s/d</span>
-              <div className="w-40">
-                <DatePickerId value={customEnd} onChange={setCustomEnd} ariaLabel="Tanggal akhir" />
-              </div>
+          <div className="w-full lg:w-auto flex flex-col items-start lg:items-end gap-2 min-w-0">
+            <div
+              role="group"
+              aria-label="Filter periode"
+              className="grid grid-cols-6 w-full sm:w-auto sm:flex sm:flex-wrap items-center gap-0.5 sm:gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+            >
+              {periodOptions.map((opt) => {
+                const active = preset === opt.value;
+                const hideOnMobile = opt.value === 'last_month';
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setPreset(opt.value);
+                      setSelectedSliceName(null);
+                    }}
+                    aria-pressed={active}
+                    className={`${
+                      hideOnMobile ? 'hidden sm:inline-flex' : 'inline-flex'
+                    } items-center justify-center min-h-[34px] rounded-lg px-1 sm:px-3 text-[10px] sm:text-xs font-semibold whitespace-nowrap text-center transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* 3 Kartu Angka (Pemasukan, Pengeluaran, & Rata-rata Pengeluaran) */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Income This Period' : 'Pemasukan Periode Ini'}
-          </p>
-          <p className="text-2xl font-bold tabular-nums text-[var(--color-income)]">
-            + {formatRupiah(summary.totalMasuk)}
-          </p>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {preset === 'custom'
-              ? isEn
-                ? 'Custom range'
-                : 'Periode kustom'
-              : formatDeltaLabel(summary.totalMasuk, prevSummary.totalMasuk)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Expenses This Period' : 'Pengeluaran Periode Ini'}
-          </p>
-          <p className="text-2xl font-bold tabular-nums text-[var(--color-expense)]">
-            − {formatRupiah(summary.totalKeluar)}
-          </p>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {preset === 'custom'
-              ? isEn
-                ? 'Custom range'
-                : 'Periode kustom'
-              : formatDeltaLabel(summary.totalKeluar, prevSummary.totalKeluar)}
-          </p>
+            {preset === 'custom' && (
+              <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2 w-full sm:w-auto">
+                <div className="min-w-0 sm:w-40">
+                  <DatePickerId
+                    value={customStart}
+                    onChange={setCustomStart}
+                    ariaLabel="Tanggal mulai"
+                    align="left"
+                  />
+                </div>
+                <span className="text-xs text-[var(--color-text-muted)]">s/d</span>
+                <div className="min-w-0 sm:w-40">
+                  <DatePickerId
+                    value={customEnd}
+                    onChange={setCustomEnd}
+                    ariaLabel="Tanggal akhir"
+                    align="right"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Average Expense' : 'Rata-rata Pengeluaran'}
-          </p>
-          <p className="text-2xl font-bold tabular-nums text-[var(--color-expense)]">
-            {formatRupiah(dailyExpenseAvg.average)}
-          </p>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {isEn
-              ? `Per day (${dailyExpenseAvg.dayCount} ${dailyExpenseAvg.dayCount === 1 ? 'day' : 'days'})`
-              : `Per hari (${dailyExpenseAvg.dayCount} hari)`}
-          </p>
+        {/* 3 Tile Ringkasan (1 baris di HP & desktop tanpa garis tabel kaku) */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl bg-[var(--color-bg)]/70 border border-[var(--color-border)]/60 px-2.5 py-2.5 sm:px-4 sm:py-3.5 space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+              <span className="sm:hidden">{isEn ? 'Income' : 'Pemasukan'}</span>
+              <span className="hidden sm:inline">
+                {isEn ? 'Income This Period' : 'Pemasukan Periode Ini'}
+              </span>
+            </p>
+            <p className="text-xs sm:text-xl font-bold tabular-nums text-[var(--color-income)] truncate">
+              + {formatRupiah(summary.totalMasuk)}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[var(--color-bg)]/70 border border-[var(--color-border)]/60 px-2.5 py-2.5 sm:px-4 sm:py-3.5 space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+              <span className="sm:hidden">{isEn ? 'Expenses' : 'Pengeluaran'}</span>
+              <span className="hidden sm:inline">
+                {isEn ? 'Expenses This Period' : 'Pengeluaran Periode Ini'}
+              </span>
+            </p>
+            <p className="text-xs sm:text-xl font-bold tabular-nums text-[var(--color-expense)] truncate">
+              − {formatRupiah(summary.totalKeluar)}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[var(--color-bg)]/70 border border-[var(--color-border)]/60 px-2.5 py-2.5 sm:px-4 sm:py-3.5 space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+              <span className="sm:hidden">{isEn ? 'Daily Avg' : 'Rata-rata/hr'}</span>
+              <span className="hidden sm:inline">
+                {isEn ? 'Average Expense / day' : 'Rata-rata Pengeluaran / hari'}
+              </span>
+            </p>
+            <p className="text-xs sm:text-xl font-bold tabular-nums text-[var(--color-text)] truncate">
+              {formatRupiah(dailyExpenseAvg.average)}
+            </p>
+          </div>
         </div>
       </div>
 
       {/* 4 Grafik Inti */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Grafik 1: Pemasukan vs Pengeluaran */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        {/* Grafik 1: Pemasukan vs Pengeluaran (urutan 3 di HP, 1 di desktop) */}
+        <section className="order-3 lg:order-1 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold">
               {isEn ? 'Income vs Expenses' : 'Pemasukan vs Pengeluaran'}
@@ -308,8 +295,20 @@ export function HarianDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               {ieChartMode === 'bar' ? (
                 <BarChart data={incomeExpenseData}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
                     itemStyle={{ color: 'var(--color-text)' }}
@@ -331,8 +330,20 @@ export function HarianDashboard() {
                 </BarChart>
               ) : (
                 <LineChart data={incomeExpenseData}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
                     itemStyle={{ color: 'var(--color-text)' }}
@@ -360,8 +371,8 @@ export function HarianDashboard() {
           </div>
         </section>
 
-        {/* Grafik 2: Pengeluaran per Kategori (interaktif ala Wallet) */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4">
+        {/* Grafik 2: Pengeluaran per Kategori (urutan 1 di HP, 2 di desktop) */}
+        <section className="order-1 lg:order-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4">
           <h2 className="text-base font-bold">
             {isEn ? 'Expenses by Category' : 'Pengeluaran per Kategori'}
           </h2>
@@ -469,8 +480,8 @@ export function HarianDashboard() {
           )}
         </section>
 
-        {/* Grafik 3: Rata-rata Pengeluaran Harian */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        {/* Grafik 3: Rata-rata Pengeluaran Harian (urutan 2 di HP, 3 di desktop) */}
+        <section className="order-2 lg:order-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold">
@@ -490,8 +501,20 @@ export function HarianDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               {dailyAvgChartMode === 'bar' ? (
                 <BarChart data={dailyExpenseAvg.points}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
                     itemStyle={{ color: 'var(--color-text)' }}
@@ -510,13 +533,32 @@ export function HarianDashboard() {
                       stroke="#F59E0B"
                       strokeDasharray="5 5"
                       strokeWidth={2}
+                      label={{
+                        value: formatRupiah(dailyExpenseAvg.average),
+                        position: 'insideTopRight',
+                        fill: '#F59E0B',
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
                     />
                   )}
                 </BarChart>
               ) : (
                 <LineChart data={dailyExpenseAvg.points}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    minTickGap={28}
+                  />
+                  <YAxis
+                    axisLine={{ stroke: 'var(--color-border)' }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    width={46}
+                    tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
                     itemStyle={{ color: 'var(--color-text)' }}
@@ -536,6 +578,13 @@ export function HarianDashboard() {
                       stroke="#F59E0B"
                       strokeDasharray="5 5"
                       strokeWidth={2}
+                      label={{
+                        value: formatRupiah(dailyExpenseAvg.average),
+                        position: 'insideTopRight',
+                        fill: '#F59E0B',
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
                     />
                   )}
                 </LineChart>
@@ -544,8 +593,8 @@ export function HarianDashboard() {
           </div>
         </section>
 
-        {/* Grafik 4: Tren Saldo */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        {/* Grafik 4: Tren Saldo (urutan 4 di HP & desktop) */}
+        <section className="order-4 lg:order-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
           <div>
             <h2 className="text-base font-bold">{isEn ? 'Balance Trend' : 'Tren Saldo'}</h2>
             <p className="text-xs text-[var(--color-text-muted)]">
@@ -555,8 +604,20 @@ export function HarianDashboard() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={balanceTrendData}>
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                <XAxis
+                  dataKey="label"
+                  axisLine={{ stroke: 'var(--color-border)' }}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                  minTickGap={28}
+                />
+                <YAxis
+                  axisLine={{ stroke: 'var(--color-border)' }}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                  width={46}
+                  tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
+                />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   itemStyle={{ color: 'var(--color-text)' }}

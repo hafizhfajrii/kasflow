@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Palette, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { CategoryKind } from '@/lib/harian/calculations';
 import {
   CATEGORY_COLOR_OPTIONS,
@@ -94,10 +94,15 @@ export default function KategoriHarianPage() {
 
         {/* Pilihan Warna */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Color' : 'Warna'}
-          </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-[var(--color-text-muted)]">
+              {isEn ? 'Color' : 'Warna'}
+            </p>
+            <span className="text-[11px] font-mono text-[var(--color-text-muted)] uppercase">
+              {warna}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {CATEGORY_COLOR_OPTIONS.map((hex) => (
               <button
                 key={hex}
@@ -105,11 +110,37 @@ export default function KategoriHarianPage() {
                 onClick={() => setWarna(hex)}
                 aria-label={`Pilih warna ${hex}`}
                 className={`h-8 w-8 rounded-full border-2 transition-transform cursor-pointer ${
-                  warna === hex ? 'border-[var(--color-text)] scale-110' : 'border-transparent'
+                  warna.toLowerCase() === hex.toLowerCase()
+                    ? 'border-[var(--color-text)] scale-110'
+                    : 'border-transparent'
                 }`}
                 style={{ backgroundColor: hex }}
               />
             ))}
+            <label
+              title={isEn ? 'Custom hex color' : 'Pilih warna hex kustom'}
+              className={`relative h-8 w-8 rounded-full border-2 inline-flex items-center justify-center cursor-pointer overflow-hidden transition-transform ${
+                !CATEGORY_COLOR_OPTIONS.some((h) => h.toLowerCase() === warna.toLowerCase())
+                  ? 'border-[var(--color-text)] scale-110'
+                  : 'border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]'
+              }`}
+              style={{
+                backgroundColor: !CATEGORY_COLOR_OPTIONS.some(
+                  (h) => h.toLowerCase() === warna.toLowerCase()
+                )
+                  ? warna
+                  : 'var(--color-bg)',
+              }}
+            >
+              <Palette className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+              <input
+                type="color"
+                value={warna}
+                onChange={(e) => setWarna(e.target.value)}
+                aria-label={isEn ? 'Custom hex color' : 'Warna hex kustom'}
+                className="sr-only"
+              />
+            </label>
           </div>
         </div>
 
@@ -193,18 +224,33 @@ export default function KategoriHarianPage() {
                           </button>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {CATEGORY_COLOR_OPTIONS.map((hex) => (
                             <button
                               key={hex}
                               type="button"
                               onClick={() => setEditingWarna(hex)}
                               className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
-                                editingWarna === hex ? 'border-[var(--color-text)] scale-110' : 'border-transparent'
+                                editingWarna.toLowerCase() === hex.toLowerCase()
+                                  ? 'border-[var(--color-text)] scale-110'
+                                  : 'border-transparent'
                               }`}
                               style={{ backgroundColor: hex }}
                             />
                           ))}
+                          <label
+                            title={isEn ? 'Custom hex color' : 'Pilih warna hex kustom'}
+                            className="relative h-6 w-6 rounded-full border border-dashed border-[var(--color-border)] inline-flex items-center justify-center cursor-pointer bg-[var(--color-card)] hover:border-[var(--color-primary)]"
+                          >
+                            <Palette className="h-3 w-3 text-[var(--color-text-muted)]" />
+                            <input
+                              type="color"
+                              value={editingWarna}
+                              onChange={(e) => setEditingWarna(e.target.value)}
+                              aria-label={isEn ? 'Custom hex color' : 'Warna hex kustom'}
+                              className="sr-only"
+                            />
+                          </label>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">

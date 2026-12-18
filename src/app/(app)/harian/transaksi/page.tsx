@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Calendar, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Eye, EyeOff, Search, SlidersHorizontal } from 'lucide-react';
 import {
+  buildDailyExpenseWithAverage,
   calculatePeriodSummary,
   formatFullDateId,
   formatMonthYearId,
@@ -58,6 +59,12 @@ export default function TransaksiHarianPage() {
   const [sortBy, setSortBy] = useState<'latest' | 'highest' | 'lowest'>('latest');
   const [filterOpen, setFilterOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<HarianTransaction | null>(null);
+  const [hideAmounts, setHideAmounts] = useState(false);
+
+  function displayAmount(amount: number, prefix = ''): string {
+    const p = prefix ? `${prefix} ` : '';
+    return hideAmounts ? `${p}Rp ••••••` : `${p}${formatRupiah(amount)}`;
+  }
 
   useEffect(() => {
     if (!pickerOpen && !filterOpen) return;
@@ -103,10 +110,24 @@ export default function TransaksiHarianPage() {
 
   const monthStart = `${selectedMonth}-01`;
   const monthEnd = `${selectedMonth}-31`;
+  const monthEndExact = `${selectedMonth}-${String(
+    new Date(Date.UTC(selectedYear, selectedMonthNum, 0)).getUTCDate()
+  ).padStart(2, '0')}`;
+  const todayStr = getTodayWib();
 
   const monthSummary = useMemo(
     () => calculatePeriodSummary(transactions, monthStart, monthEnd),
     [transactions, monthStart, monthEnd]
+  );
+
+  const todayExpenses = useMemo(
+    () => calculatePeriodSummary(transactions, todayStr, todayStr).totalKeluar,
+    [transactions, todayStr]
+  );
+
+  const monthDailyAvg = useMemo(
+    () => buildDailyExpenseWithAverage(transactions, monthStart, monthEndExact, todayStr),
+    [transactions, monthStart, monthEndExact, todayStr]
   );
 
   const filterCategoryOptions = useMemo(() => {
@@ -141,124 +162,166 @@ export default function TransaksiHarianPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Pemilih Bulan+Tahun Gabungan (Bahasa Indonesia) */}
-      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">{isEn ? 'Transactions' : 'Transaksi Harian'}</h1>
-        </div>
-
-        <div ref={monthPickerRef} className="relative flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              const next = shiftMonth(selectedMonth, -1);
-              setSelectedMonth(next);
-              setPickerYear(Number(next.slice(0, 4)));
-            }}
-            aria-label="Bulan sebelumnya"
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPickerYear(selectedYear);
-              setPickerOpen((o) => !o);
-            }}
-            aria-expanded={pickerOpen}
-            aria-label="Pilih bulan dan tahun"
-            className="min-h-[40px] min-w-[164px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-semibold hover:border-[var(--color-primary)] cursor-pointer"
-          >
-            <Calendar className="h-4 w-4 text-[var(--color-primary)]" />
-            <span>{formatMonthYearId(selectedMonth)}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const next = shiftMonth(selectedMonth, 1);
-              setSelectedMonth(next);
-              setPickerYear(Number(next.slice(0, 4)));
-            }}
-            aria-label="Bulan berikutnya"
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-
-          {pickerOpen && (
-            <div
-              role="dialog"
-              aria-label="Atur bulan dan tahun"
-              className="absolute right-0 top-12 z-40 w-64 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3"
+      {/* Kartu Utama: Header + Pemilih Bulan + 4 Metrik Modern */}
+      <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-xl font-bold">{isEn ? 'Transactions' : 'Transaksi Harian'}</h1>
+            <button
+              type="button"
+              onClick={() => setHideAmounts((v) => !v)}
+              aria-label={
+                hideAmounts
+                  ? isEn
+                    ? 'Show amounts'
+                    : 'Tampilkan nominal'
+                  : isEn
+                    ? 'Hide amounts'
+                    : 'Sembunyikan nominal'
+              }
+              aria-pressed={hideAmounts}
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors cursor-pointer"
             >
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setPickerYear((y) => y - 1)}
-                  aria-label="Tahun sebelumnya"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="text-sm font-bold tabular-nums">{pickerYear}</span>
-                <button
-                  type="button"
-                  onClick={() => setPickerYear((y) => y + 1)}
-                  aria-label="Tahun berikutnya"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
+              {hideAmounts ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
-              <div className="grid grid-cols-3 gap-1.5">
-                {SHORT_MONTHS_ID.map((mName, idx) => {
-                  const mNum = idx + 1;
-                  const isActive = pickerYear === selectedYear && mNum === selectedMonthNum;
-                  return (
-                    <button
-                      key={mName}
-                      type="button"
-                      onClick={() => {
-                        setSelectedMonth(`${pickerYear}-${String(mNum).padStart(2, '0')}`);
-                        setPickerOpen(false);
-                      }}
-                      className={`min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-[var(--color-primary)] text-white'
-                          : 'bg-[var(--color-bg)] text-[var(--color-text)] hover:border hover:border-[var(--color-primary)]'
-                      }`}
-                    >
-                      {mName}
-                    </button>
-                  );
-                })}
+          <div ref={monthPickerRef} className="relative flex items-center justify-between sm:justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const next = shiftMonth(selectedMonth, -1);
+                setSelectedMonth(next);
+                setPickerYear(Number(next.slice(0, 4)));
+              }}
+              aria-label="Bulan sebelumnya"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPickerYear(selectedYear);
+                setPickerOpen((o) => !o);
+              }}
+              aria-expanded={pickerOpen}
+              aria-label="Pilih bulan dan tahun"
+              className="flex-1 sm:flex-initial min-h-[40px] sm:min-w-[164px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-semibold hover:border-[var(--color-primary)] cursor-pointer"
+            >
+              <Calendar className="h-4 w-4 text-[var(--color-primary)]" />
+              <span>{formatMonthYearId(selectedMonth)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = shiftMonth(selectedMonth, 1);
+                setSelectedMonth(next);
+                setPickerYear(Number(next.slice(0, 4)));
+              }}
+              aria-label="Bulan berikutnya"
+              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+
+            {pickerOpen && (
+              <div
+                role="dialog"
+                aria-label="Atur bulan dan tahun"
+                className="absolute right-0 top-12 z-40 w-64 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y - 1)}
+                    aria-label="Tahun sebelumnya"
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="text-sm font-bold tabular-nums">{pickerYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPickerYear((y) => y + 1)}
+                    aria-label="Tahun berikutnya"
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] hover:border-[var(--color-primary)] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SHORT_MONTHS_ID.map((mName, idx) => {
+                    const mNum = idx + 1;
+                    const isActive = pickerYear === selectedYear && mNum === selectedMonthNum;
+                    return (
+                      <button
+                        key={mName}
+                        type="button"
+                        onClick={() => {
+                          setSelectedMonth(`${pickerYear}-${String(mNum).padStart(2, '0')}`);
+                          setPickerOpen(false);
+                        }}
+                        className={`min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[var(--color-primary)] text-white'
+                            : 'bg-[var(--color-bg)] text-[var(--color-text)] hover:border hover:border-[var(--color-primary)]'
+                        }`}
+                      >
+                        {mName}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Angka Ringkasan: 2 baris dipisah garis atas-bawah di HP, sejajar tanpa kotak di desktop */}
+        <div className="border-t border-[var(--color-border)]/70 pt-3 divide-y divide-[var(--color-border)]/60 lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-6">
+          <div className="pb-2.5 lg:pb-0 grid grid-cols-2 gap-4">
+            <div className="order-2 lg:order-1 min-w-0">
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+                {isEn ? 'Income' : 'Pemasukan'}
+              </p>
+              <p className="mt-0.5 text-sm sm:text-lg font-bold tabular-nums text-[var(--color-income)] truncate">
+                {displayAmount(monthSummary.totalMasuk, '+')}
+              </p>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Ringkasan Bulanan (Pemasukan & Pengeluaran) */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Income' : 'Pemasukan'} · {formatMonthYearId(selectedMonth)}
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--color-income)]">
-            + {formatRupiah(monthSummary.totalMasuk)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            {isEn ? 'Expenses' : 'Pengeluaran'} · {formatMonthYearId(selectedMonth)}
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--color-expense)]">
-            − {formatRupiah(monthSummary.totalKeluar)}
-          </p>
+            <div className="order-1 lg:order-2 min-w-0">
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+                {isEn ? 'Expenses' : 'Pengeluaran'}
+              </p>
+              <p className="mt-0.5 text-sm sm:text-lg font-bold tabular-nums text-[var(--color-expense)] truncate">
+                {displayAmount(monthSummary.totalKeluar, '−')}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2.5 lg:pt-0 grid grid-cols-2 gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+                {isEn ? 'Today Expenses' : 'Pengeluaran Hari Ini'}
+              </p>
+              <p className="mt-0.5 text-sm sm:text-lg font-bold tabular-nums text-[var(--color-expense)] truncate">
+                {displayAmount(todayExpenses, '−')}
+              </p>
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--color-text-muted)] truncate">
+                {isEn ? 'Daily Avg' : 'Rata-rata/hr'}
+              </p>
+              <p className="mt-0.5 text-sm sm:text-lg font-bold tabular-nums text-[var(--color-text)] truncate">
+                {displayAmount(monthDailyAvg.average)}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -436,7 +499,7 @@ export default function TransaksiHarianPage() {
                 </div>
 
                 <span className={`text-sm font-bold tabular-nums shrink-0 ${amountColor}`}>
-                  {prefix} {formatRupiah(tx.nominal)}
+                  {displayAmount(tx.nominal, prefix)}
                 </span>
               </button>
             );

@@ -8,6 +8,7 @@ import {
   buildDailyExpenseWithAverage,
   buildExpenseByCategory,
   buildBalanceTrendSeries,
+  formatAxisNumber,
   formatRupiah,
   getBucketGranularity,
   getPeriodRange,
@@ -138,6 +139,16 @@ describe('Harian pure calculations', () => {
 
   it('formats rupiah in Indonesian locale', () => {
     expect(formatRupiah(1_250_000)).toBe('Rp 1.250.000');
+  });
+
+  it('formats compact axis numbers in Indonesian (rb/jt) and English (K/M)', () => {
+    expect(formatAxisNumber(0, 'id')).toBe('0');
+    expect(formatAxisNumber(500_000, 'id')).toBe('500rb');
+    expect(formatAxisNumber(1_500_000, 'id')).toBe('1,5jt');
+    expect(formatAxisNumber(-6_000_000, 'id')).toBe('-6jt');
+    expect(formatAxisNumber(500_000, 'en')).toBe('500K');
+    expect(formatAxisNumber(1_500_000, 'en')).toBe('1.5M');
+    expect(formatAxisNumber(-6_000_000, 'en')).toBe('-6M');
   });
 
   it('builds daily expense series and average over elapsed days', () => {

@@ -9,11 +9,17 @@ type DatePickerIdProps = {
   value: string; // YYYY-MM-DD
   onChange: (nextIso: string) => void;
   ariaLabel?: string;
+  align?: 'left' | 'right';
 };
 
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
 
-export function DatePickerId({ value, onChange, ariaLabel = 'Pilih tanggal' }: DatePickerIdProps) {
+export function DatePickerId({
+  value,
+  onChange,
+  ariaLabel = 'Pilih tanggal',
+  align = 'left',
+}: DatePickerIdProps) {
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -72,9 +78,9 @@ export function DatePickerId({ value, onChange, ariaLabel = 'Pilih tanggal' }: D
         }}
         aria-label={ariaLabel}
         aria-expanded={open}
-        className="w-full min-h-[44px] inline-flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] cursor-pointer"
+        className="w-full min-h-[44px] inline-flex items-center justify-between gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 sm:px-3.5 text-xs sm:text-sm font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] cursor-pointer"
       >
-        <span className="tabular-nums">{formatFullDateId(value)}</span>
+        <span className="tabular-nums truncate">{formatFullDateId(value)}</span>
         <Calendar className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
       </button>
 
@@ -82,7 +88,7 @@ export function DatePickerId({ value, onChange, ariaLabel = 'Pilih tanggal' }: D
         <div
           role="dialog"
           aria-label="Kalender"
-          className="absolute left-0 top-12 z-50 w-72 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3"
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-12 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3`}
         >
           <div className="flex items-center justify-between">
             <button

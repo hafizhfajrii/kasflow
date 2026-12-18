@@ -92,10 +92,30 @@ export function formatRupiah(amount: number): string {
   return amount < 0 ? `-Rp ${formatted}` : `Rp ${formatted}`;
 }
 
-export function formatAxisNumber(amount: number): string {
+export function formatAxisNumber(amount: number, locale: 'id' | 'en' = 'id'): string {
   const abs = Math.abs(Math.round(amount));
-  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return amount < 0 ? `-${formatted}` : formatted;
+  if (abs === 0) return '0';
+  const sign = amount < 0 ? '-' : '';
+  const sep = locale === 'en' ? '.' : ',';
+
+  const formatCompact = (val: number, suffix: string) => {
+    const rounded = Number(val.toFixed(1));
+    const str = Number.isInteger(rounded)
+      ? String(rounded)
+      : rounded.toFixed(1).replace('.', sep);
+    return `${sign}${str}${suffix}`;
+  };
+
+  if (abs >= 1_000_000_000) {
+    return formatCompact(abs / 1_000_000_000, locale === 'en' ? 'B' : 'M');
+  }
+  if (abs >= 1_000_000) {
+    return formatCompact(abs / 1_000_000, locale === 'en' ? 'M' : 'jt');
+  }
+  if (abs >= 1_000) {
+    return formatCompact(abs / 1_000, locale === 'en' ? 'K' : 'rb');
+  }
+  return `${sign}${abs}`;
 }
 
 export function calculateWalletBalance(
