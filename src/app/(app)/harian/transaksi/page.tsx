@@ -14,7 +14,7 @@ import {
   SHORT_MONTHS_ID,
   type HarianTransaction,
 } from '@/lib/harian/calculations';
-import { CategoryIcon } from '@/lib/harian/category-icons';
+import { CategoryIcon, PaymentMethodBadge } from '@/lib/harian/category-icons';
 import { useLanguage } from '@/lib/i18n/language';
 import { SelectId } from '@/components/ui/SelectId';
 import { useHarian } from '@/components/harian/HarianProvider';
@@ -481,7 +481,6 @@ export default function TransaksiHarianPage() {
                 : 'text-[var(--color-expense)]';
             const subtitleParts = [
               includeDate ? formatShortDateId(tx.tanggal) : '',
-              tx.metode ?? '',
               tx.catatan ?? '',
             ].filter(Boolean);
 
@@ -500,7 +499,10 @@ export default function TransaksiHarianPage() {
                     <CategoryIcon name={cat?.icon} className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{catName}</p>
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <p className="text-sm font-semibold truncate">{catName}</p>
+                      <PaymentMethodBadge metode={tx.metode} />
+                    </div>
                     {subtitleParts.length > 0 && (
                       <p className="text-xs text-[var(--color-text-muted)] truncate">
                         {subtitleParts.join(' · ')}

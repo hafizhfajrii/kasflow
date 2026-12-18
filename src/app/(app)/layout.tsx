@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured } from '@/lib/supabase/server';
 import { fetchHarianDataset } from '@/app/(app)/harian/actions';
 import { AppShell } from '@/components/layout/AppShell';
 import { HarianProvider } from '@/components/harian/HarianProvider';
@@ -22,18 +22,16 @@ async function AuthenticatedShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCachedServerUser();
 
   if (!user) {
     redirect('/masuk');
   }
 
+  const supabase = await createServerSupabaseClient();
   const [{ data: profile }, harianData] = await Promise.all([
     supabase.from('profiles').select('nama').eq('id', user.id).maybeSingle(),
-    fetchHarianDataset(),
+    fetchHarianDataset(user.id),
   ]);
 
   const userName = profile?.nama ?? (user.user_metadata?.nama as string | undefined) ?? 'pengguna';

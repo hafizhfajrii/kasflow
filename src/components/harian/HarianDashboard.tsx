@@ -29,7 +29,7 @@ import {
   getPeriodRange,
   getTodayWib,
 } from '@/lib/harian/calculations';
-import { CategoryIcon } from '@/lib/harian/category-icons';
+import { CategoryIcon, PaymentMethodBadge } from '@/lib/harian/category-icons';
 import { DatePickerId } from '@/components/ui/DatePickerId';
 import { useLanguage } from '@/lib/i18n/language';
 import { useHarian } from './HarianProvider';
@@ -679,10 +679,12 @@ export function HarianDashboard() {
                       <CategoryIcon name={cat?.icon} className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{catName}</p>
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <p className="text-sm font-medium truncate">{catName}</p>
+                        <PaymentMethodBadge metode={tx.metode} />
+                      </div>
                       <p className="text-xs text-[var(--color-text-muted)] truncate">
                         {formatShortDateId(tx.tanggal)}
-                        {tx.metode ? ` · ${tx.metode}` : ''}
                         {tx.catatan ? ` · ${tx.catatan}` : ''}
                       </p>
                     </div>

@@ -199,20 +199,22 @@ export function HarianProvider({
       persistPreview({ wallets, categories: next, transactions });
       return { ok: true };
     }
+    const prevCategories = categories;
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              nama: cleanName,
+              warna: updates.warna ?? c.warna,
+              icon: updates.icon ?? c.icon,
+            }
+          : c
+      )
+    );
     const res = await updateHarianCategory({ id, nama: cleanName, warna: updates.warna, icon: updates.icon });
-    if (res.ok) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                nama: cleanName,
-                warna: updates.warna ?? c.warna,
-                icon: updates.icon ?? c.icon,
-              }
-            : c
-        )
-      );
+    if (!res.ok) {
+      setCategories(prevCategories);
     }
     return res;
   }
@@ -224,8 +226,10 @@ export function HarianProvider({
       persistPreview({ wallets, categories: next, transactions });
       return { ok: true };
     }
+    const prevCategories = categories;
+    setCategories((prev) => prev.filter((c) => c.id !== id));
     const res = await softDeleteHarianCategory(id);
-    if (res.ok) setCategories((prev) => prev.filter((c) => c.id !== id));
+    if (!res.ok) setCategories(prevCategories);
     return res;
   }
 
@@ -299,25 +303,27 @@ export function HarianProvider({
       return { ok: true };
     }
 
+    const prevTransactions = transactions;
+    setTransactions((prev) =>
+      prev
+        .map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                jenis: updates.jenis,
+                nominal: Math.round(updates.nominal),
+                category_id: updates.category_id,
+                tanggal: updates.tanggal,
+                catatan: updates.catatan,
+                metode: updates.metode ?? null,
+              }
+            : t
+        )
+        .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+    );
     const res = await updateHarianTransaction({ id, ...updates });
-    if (res.ok) {
-      setTransactions((prev) =>
-        prev
-          .map((t) =>
-            t.id === id
-              ? {
-                  ...t,
-                  jenis: updates.jenis,
-                  nominal: Math.round(updates.nominal),
-                  category_id: updates.category_id,
-                  tanggal: updates.tanggal,
-                  catatan: updates.catatan,
-                  metode: updates.metode ?? null,
-                }
-              : t
-          )
-          .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
-      );
+    if (!res.ok) {
+      setTransactions(prevTransactions);
     }
     return res;
   }
@@ -329,8 +335,10 @@ export function HarianProvider({
       persistPreview({ wallets, categories, transactions: next });
       return { ok: true };
     }
+    const prevTransactions = transactions;
+    setTransactions((prev) => prev.filter((t) => t.id !== id));
     const res = await softDeleteHarianTransaction(id);
-    if (res.ok) setTransactions((prev) => prev.filter((t) => t.id !== id));
+    if (!res.ok) setTransactions(prevTransactions);
     return res;
   }
 

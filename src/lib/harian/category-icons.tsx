@@ -2,6 +2,7 @@
 
 import {
   Baby,
+  Banknote,
   Bike,
   BookOpen,
   Briefcase,
@@ -26,6 +27,7 @@ import {
   PiggyBank,
   Pizza,
   Plane,
+  QrCode,
   Receipt,
   ShieldCheck,
   Shirt,
@@ -118,4 +120,22 @@ export function CategoryIcon({
   const found = CATEGORY_ICON_OPTIONS.find((item) => item.name === name);
   const IconComp = found?.icon ?? Tag;
   return <IconComp className={className} />;
+}
+
+const PAYMENT_METHOD_ICONS: Record<string, LucideIcon> = {
+  Cash: Banknote,
+  'QRIS / E-Wallet': QrCode,
+  'Transfer Bank': Landmark,
+  Kartu: CreditCard,
+};
+
+export function PaymentMethodBadge({ metode }: { metode?: string | null }) {
+  if (!metode) return null;
+  const Icon = PAYMENT_METHOD_ICONS[metode] ?? Wallet;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)]/70 bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)] shrink-0">
+      <Icon className="h-2.5 w-2.5 shrink-0" />
+      <span>{metode}</span>
+    </span>
+  );
 }

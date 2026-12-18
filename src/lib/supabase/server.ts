@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
@@ -35,3 +36,16 @@ export async function createServerSupabaseClient() {
     },
   });
 }
+
+/**
+ * Deduplicate auth.getUser() within a single server request so AppLayout,
+ * dataset loaders, and pages share one auth round-trip.
+ */
+export const getCachedServerUser = cache(async () => {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+});

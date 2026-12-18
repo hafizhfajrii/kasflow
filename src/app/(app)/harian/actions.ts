@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured } from '@/lib/supabase/server';
 import { DEFAULT_HARIAN_CATEGORIES } from '@/lib/harian/defaults';
 import {
   toTitleCase,
@@ -43,36 +43,27 @@ const transactionSchema = z.object({
   metode: z.string().max(40).nullable().optional(),
 });
 
-export async function fetchHarianDataset(): Promise<HarianDataset> {
+export async function fetchHarianDataset(userId?: string): Promise<HarianDataset> {
   if (!isSupabaseConfigured()) {
     return { wallets: [], categories: [], transactions: [] };
   }
 
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { wallets: [], categories: [], transactions: [] };
+  const resolvedUserId = userId ?? (await getCachedServerUser())?.id;
+  if (!resolvedUserId) return { wallets: [], categories: [], transactions: [] };
 
-  const [{ data: wallets }, { data: categories }, { data: transactions }] = await Promise.all([
-    supabase
-      .from('wallets')
-      .select('id, nama, jenis, saldo_awal, deleted_at')
-      .eq('user_id', user.id)
-      .eq('space', 'harian')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: true }),
+  const supabase = await createServerSupabaseClient();
+  const [{ data: categories }, { data: transactions }] = await Promise.all([
     supabase
       .from('categories')
       .select('id, nama, jenis, warna, icon, is_default, deleted_at')
-      .eq('user_id', user.id)
+      .eq('user_id', resolvedUserId)
       .eq('space', 'harian')
       .is('deleted_at', null)
       .order('created_at', { ascending: true }),
     supabase
       .from('transactions')
       .select('id, wallet_id, to_wallet_id, jenis, nominal, category_id, tanggal, catatan, metode, deleted_at')
-      .eq('user_id', user.id)
+      .eq('user_id', resolvedUserId)
       .eq('space', 'harian')
       .is('deleted_at', null)
       .order('tanggal', { ascending: false })
@@ -83,9 +74,9 @@ export async function fetchHarianDataset(): Promise<HarianDataset> {
   if (finalCategories.length === 0) {
     const seedRows = DEFAULT_HARIAN_CATEGORIES.map((c) => ({
       ...c,
-      user_id: user.id,
+      user_id: resolvedUserId,
       space: 'harian',
-      created_by: user.id,
+      created_by: resolvedUserId,
     }));
     const { data: inserted } = await supabase
       .from('categories')
@@ -95,7 +86,7 @@ export async function fetchHarianDataset(): Promise<HarianDataset> {
   }
 
   return {
-    wallets: (wallets as HarianWallet[] | null) ?? [],
+    wallets: [],
     categories: finalCategories,
     transactions: (transactions as HarianTransaction[] | null) ?? [],
   };

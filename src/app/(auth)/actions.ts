@@ -1,6 +1,6 @@
 'use server';
 
-import { createServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
 import {
@@ -181,18 +181,16 @@ export async function changePassword(input: {
   return { ok: true };
 }
 
-export async function listActiveSessions(): Promise<SessionInfo[]> {
+export async function listActiveSessions(userId?: string): Promise<SessionInfo[]> {
+  if (!isSupabaseConfigured()) return [];
+  const resolvedUserId = userId ?? (await getCachedServerUser())?.id;
+  if (!resolvedUserId) return [];
+
   const server = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await server.auth.getUser();
-
-  if (!user) return [];
-
   const { data } = await server
     .from('user_sessions')
     .select('id, device_label, last_active_at, created_at')
-    .eq('user_id', user.id)
+    .eq('user_id', resolvedUserId)
     .is('revoked_at', null)
     .order('last_active_at', { ascending: false });
 
