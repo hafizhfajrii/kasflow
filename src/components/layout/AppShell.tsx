@@ -23,6 +23,7 @@ import { ThemeSync } from './ThemeToggle';
 import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 import { useBisnisOptional } from '@/components/bisnis/BisnisProvider';
 import { canAccessTab } from '@/lib/bisnis/permissions';
+import { useLanguage } from '@/lib/i18n/language';
 
 type Space = 'harian' | 'bisnis';
 
@@ -36,6 +37,8 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
   const bisnis = useBisnisOptional();
+  const locale = useLanguage();
+  const isEn = locale === 'en';
 
   const currentSpace: Space =
     activeSpace ?? (pathname.startsWith('/bisnis') ? 'bisnis' : 'harian');
@@ -71,14 +74,14 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
   const navItems =
     currentSpace === 'harian'
       ? [
-          { href: '/harian/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
-          { href: '/harian', label: 'Ringkasan', icon: LayoutDashboard },
-          { href: '/harian/kategori', label: 'Kategori', icon: Tags },
-          { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+          { href: '/harian/transaksi', label: isEn ? 'Transactions' : 'Transaksi', icon: ArrowLeftRight },
+          { href: '/harian', label: isEn ? 'Summary' : 'Ringkasan', icon: LayoutDashboard },
+          { href: '/harian/kategori', label: isEn ? 'Categories' : 'Kategori', icon: Tags },
+          { href: '/pengaturan', label: isEn ? 'Settings' : 'Pengaturan', icon: Settings },
         ]
       : [
           ...bisnisNav,
-          { href: '/pengaturan', label: 'Akun', icon: Settings },
+          { href: '/pengaturan', label: isEn ? 'Account' : 'Akun', icon: Settings },
         ];
 
   return (
@@ -86,15 +89,15 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
       <ThemeSync />
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-3">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-2 font-bold text-lg tracking-tight text-[var(--color-primary)]">
               <img src="/icons/icon.svg" alt="" className="h-6 w-6 rounded-md" />
               <span>KasFlow</span>
             </span>
             <nav
               aria-label="Pengalih ruang"
-              className="inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+              className="hidden md:inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
             >
               <Link
                 href="/harian"
@@ -122,6 +125,35 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Mobile space switcher on the right */}
+            <nav
+              aria-label="Pengalih ruang mobile"
+              className="md:hidden inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
+            >
+              <Link
+                href="/harian"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  currentSpace === 'harian'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                Harian
+              </Link>
+              <Link
+                href="/bisnis"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  currentSpace === 'bisnis'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Briefcase className="h-3.5 w-3.5" />
+                Bisnis
+              </Link>
+            </nav>
+
             <span className="hidden sm:inline text-xs font-medium text-[var(--color-text-muted)]">
               @{userName}
             </span>
@@ -131,13 +163,13 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
               className="hidden md:inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Catat</span>
+              <span>{isEn ? 'Record' : 'Catat'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1">
+      <div className="flex w-full flex-1">
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex w-56 shrink-0 flex-col gap-1 border-r border-[var(--color-border)] bg-[var(--color-card)] p-3">
           {navItems.map((item) => {

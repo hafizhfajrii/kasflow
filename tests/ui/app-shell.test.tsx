@@ -14,8 +14,8 @@ describe('AppShell', () => {
         <div>Konten</div>
       </AppShell>
     );
-    expect(screen.getByRole('link', { name: /harian/i })).toHaveAttribute('href', '/harian');
-    expect(screen.getByRole('link', { name: /bisnis/i })).toHaveAttribute('href', '/bisnis');
+    expect(screen.getAllByRole('link', { name: /harian/i })[0]).toHaveAttribute('href', '/harian');
+    expect(screen.getAllByRole('link', { name: /bisnis/i })[0]).toHaveAttribute('href', '/bisnis');
     expect(screen.getAllByRole('button', { name: /catat/i }).length).toBeGreaterThanOrEqual(1);
   });
 });

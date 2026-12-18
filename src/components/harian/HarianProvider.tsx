@@ -43,6 +43,7 @@ type HarianContextValue = {
     category_id: string | null;
     tanggal: string;
     catatan: string;
+    metode?: string | null;
   }) => Promise<{ ok: boolean; error?: string }>;
   removeTransaction: (id: string) => Promise<{ ok: boolean; error?: string }>;
 };
@@ -222,6 +223,7 @@ export function HarianProvider({
     category_id: string | null;
     tanggal: string;
     catatan: string;
+    metode?: string | null;
   }) {
     if (input.nominal <= 0) return { ok: false, error: 'Nominal harus lebih dari 0.' };
     if (input.jenis === 'transfer' && (!input.to_wallet_id || input.to_wallet_id === input.wallet_id)) {

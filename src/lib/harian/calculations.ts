@@ -67,6 +67,7 @@ export type HarianTransaction = {
   category_id: string | null;
   tanggal: string; // YYYY-MM-DD (WIB)
   catatan: string;
+  metode?: string | null;
   deleted_at?: string | null;
 };
 

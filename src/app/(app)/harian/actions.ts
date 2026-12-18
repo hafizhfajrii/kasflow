@@ -40,6 +40,7 @@ const transactionSchema = z.object({
   category_id: z.string().nullable(),
   tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal tidak valid.'),
   catatan: z.string().max(250).default(''),
+  metode: z.string().max(40).nullable().optional(),
 });
 
 export async function fetchHarianDataset(): Promise<HarianDataset> {
@@ -70,7 +71,7 @@ export async function fetchHarianDataset(): Promise<HarianDataset> {
       .order('created_at', { ascending: true }),
     supabase
       .from('transactions')
-      .select('id, wallet_id, to_wallet_id, jenis, nominal, category_id, tanggal, catatan, deleted_at')
+      .select('id, wallet_id, to_wallet_id, jenis, nominal, category_id, tanggal, catatan, metode, deleted_at')
       .eq('user_id', user.id)
       .eq('space', 'harian')
       .is('deleted_at', null)
@@ -249,6 +250,7 @@ export async function createHarianTransaction(input: {
   category_id: string | null;
   tanggal: string;
   catatan: string;
+  metode?: string | null;
 }): Promise<{ ok: boolean; transaction?: HarianTransaction; error?: string }> {
   const parsed = transactionSchema.safeParse(input);
   if (!parsed.success) {
@@ -279,10 +281,11 @@ export async function createHarianTransaction(input: {
       category_id: parsed.data.jenis === 'transfer' ? null : parsed.data.category_id,
       tanggal: parsed.data.tanggal,
       catatan: parsed.data.catatan,
+      metode: parsed.data.metode ?? null,
       sumber: 'manual',
       created_by: user.id,
     })
-    .select('id, wallet_id, to_wallet_id, jenis, nominal, category_id, tanggal, catatan, deleted_at')
+    .select('id, wallet_id, to_wallet_id, jenis, nominal, category_id, tanggal, catatan, metode, deleted_at')
     .single();
 
   if (error || !data) return { ok: false, error: 'Gagal menyimpan transaksi.' };

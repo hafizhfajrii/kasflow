@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Search, Trash2 } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import {
   calculatePeriodSummary,
   formatMonthYearId,
@@ -25,6 +25,15 @@ export default function TransaksiHarianPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(getTodayWib().slice(0, 4)));
   const [search, setSearch] = useState('');
+  const [filterJenis, setFilterJenis] = useState<'all' | 'masuk' | 'keluar'>('all');
+  const [filterCategoryId, setFilterCategoryId] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'latest' | 'highest' | 'lowest'>('latest');
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const activeFilterCount =
+    (filterJenis !== 'all' ? 1 : 0) +
+    (filterCategoryId !== 'all' ? 1 : 0) +
+    (sortBy !== 'latest' ? 1 : 0);
 
   const [selectedYear, selectedMonthNum] = selectedMonth.split('-').map(Number);
 
@@ -38,15 +47,35 @@ export default function TransaksiHarianPage() {
     [transactions, monthStart, monthEnd]
   );
 
+  const filterCategoryOptions = useMemo(() => {
+    if (filterJenis === 'all') return categories;
+    return categories.filter((c) => c.jenis === filterJenis);
+  }, [categories, filterJenis]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return transactions.filter((tx) => {
+    const list = transactions.filter((tx) => {
       if (!tx.tanggal.startsWith(selectedMonth)) return false;
+      if (filterJenis !== 'all' && tx.jenis !== filterJenis) return false;
+      if (filterCategoryId !== 'all' && tx.category_id !== filterCategoryId) return false;
       if (!q) return true;
       const cName = (tx.category_id ? categoryMap.get(tx.category_id)?.nama ?? '' : '').toLowerCase();
-      return tx.catatan.toLowerCase().includes(q) || cName.includes(q);
+      const metodeStr = (tx.metode ?? '').toLowerCase();
+      return (
+        tx.catatan.toLowerCase().includes(q) ||
+        cName.includes(q) ||
+        metodeStr.includes(q)
+      );
     });
-  }, [transactions, selectedMonth, search, categoryMap]);
+
+    if (sortBy === 'highest') {
+      return [...list].sort((a, b) => b.nominal - a.nominal);
+    }
+    if (sortBy === 'lowest') {
+      return [...list].sort((a, b) => a.nominal - b.nominal);
+    }
+    return list;
+  }, [transactions, selectedMonth, filterJenis, filterCategoryId, sortBy, search, categoryMap]);
 
   return (
     <div className="space-y-6">
@@ -174,16 +203,120 @@ export default function TransaksiHarianPage() {
         </div>
       </div>
 
-      {/* Pencarian & Daftar Transaksi Bulan Ini */}
+      {/* Pencarian & Tombol Filter */}
       <div className="space-y-3">
-        <div className="relative">
-          <Search className="h-4 w-4 text-[var(--color-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Cari catatan atau kategori di ${formatMonthYearId(selectedMonth)}...`}
-            className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-10 pr-3.5 text-sm"
-          />
+        <div className="relative flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="h-4 w-4 text-[var(--color-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Cari catatan atau kategori di ${formatMonthYearId(selectedMonth)}...`}
+              className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-10 pr-3.5 text-sm"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFilterOpen((o) => !o)}
+            aria-expanded={filterOpen}
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+              filterOpen || activeFilterCount > 0
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
+                : 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-[11px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {filterOpen && (
+            <div
+              role="dialog"
+              aria-label="Opsi filter transaksi"
+              className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-xl space-y-3.5"
+            >
+              <div>
+                <label htmlFor="flt-jenis" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  Jenis
+                </label>
+                <select
+                  id="flt-jenis"
+                  value={filterJenis}
+                  onChange={(e) => {
+                    setFilterJenis(e.target.value as 'all' | 'masuk' | 'keluar');
+                    setFilterCategoryId('all');
+                  }}
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
+                >
+                  <option value="all">Semua Jenis</option>
+                  <option value="keluar">Pengeluaran</option>
+                  <option value="masuk">Pemasukan</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="flt-kategori" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  Kategori
+                </label>
+                <select
+                  id="flt-kategori"
+                  value={filterCategoryId}
+                  onChange={(e) => setFilterCategoryId(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
+                >
+                  <option value="all">Semua Kategori</option>
+                  {filterCategoryOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nama}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="flt-urutkan" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  Urutkan
+                </label>
+                <select
+                  id="flt-urutkan"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as 'latest' | 'highest' | 'lowest')}
+                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
+                >
+                  <option value="latest">Terbaru</option>
+                  <option value="highest">Nominal Terbesar</option>
+                  <option value="lowest">Nominal Terkecil</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterJenis('all');
+                    setFilterCategoryId('all');
+                    setSortBy('latest');
+                  }}
+                  className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-expense)] cursor-pointer"
+                >
+                  Reset Filter
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  className="min-h-[36px] rounded-xl bg-[var(--color-primary)] px-4 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Terapkan
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {filtered.length === 0 ? (
@@ -220,6 +353,7 @@ export default function TransaksiHarianPage() {
                       <p className="text-sm font-semibold truncate">{catName}</p>
                       <p className="text-xs text-[var(--color-text-muted)] truncate">
                         {formatShortDateId(tx.tanggal)}
+                        {tx.metode ? ` · ${tx.metode}` : ''}
                         {tx.catatan ? ` · ${tx.catatan}` : ''}
                       </p>
                     </div>

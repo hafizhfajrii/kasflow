@@ -20,6 +20,7 @@ import {
   buildBisnisCharts,
   getSafeBisnisReport,
 } from '@/lib/bisnis/reports';
+import { DatePickerId } from '@/components/ui/DatePickerId';
 import { useBisnis } from './BisnisProvider';
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'last_month' | 'year' | 'custom';
@@ -103,10 +104,14 @@ export function BisnisDashboard() {
           </div>
 
           {preset === 'custom' && (
-            <div className="flex items-center gap-2">
-              <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs" />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-40">
+                <DatePickerId value={customStart} onChange={setCustomStart} ariaLabel="Tanggal mulai" />
+              </div>
               <span className="text-xs text-[var(--color-text-muted)]">s/d</span>
-              <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs" />
+              <div className="w-40">
+                <DatePickerId value={customEnd} onChange={setCustomEnd} ariaLabel="Tanggal akhir" />
+              </div>
             </div>
           )}
         </div>

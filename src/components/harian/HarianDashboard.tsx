@@ -29,6 +29,7 @@ import {
   getTodayWib,
 } from '@/lib/harian/calculations';
 import { CategoryIcon } from '@/lib/harian/category-icons';
+import { DatePickerId } from '@/components/ui/DatePickerId';
 import { useHarian } from './HarianProvider';
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'last_month' | 'year' | 'custom';
@@ -135,21 +136,13 @@ export function HarianDashboard() {
 
           {preset === 'custom' && (
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="date"
-                aria-label="Tanggal mulai"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs"
-              />
+              <div className="w-40">
+                <DatePickerId value={customStart} onChange={setCustomStart} ariaLabel="Tanggal mulai" />
+              </div>
               <span className="text-xs text-[var(--color-text-muted)]">s/d</span>
-              <input
-                type="date"
-                aria-label="Tanggal akhir"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs"
-              />
+              <div className="w-40">
+                <DatePickerId value={customEnd} onChange={setCustomEnd} ariaLabel="Tanggal akhir" />
+              </div>
             </div>
           )}
         </div>
@@ -330,6 +323,7 @@ export function HarianDashboard() {
                       <p className="text-sm font-medium truncate">{catName}</p>
                       <p className="text-xs text-[var(--color-text-muted)] truncate">
                         {formatShortDateId(tx.tanggal)}
+                        {tx.metode ? ` · ${tx.metode}` : ''}
                         {tx.catatan ? ` · ${tx.catatan}` : ''}
                       </p>
                     </div>

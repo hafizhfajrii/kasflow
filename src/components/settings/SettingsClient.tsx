@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Laptop, LogOut, Palette, ShieldCheck, Trash2 } from 'lucide-react';
+import { Globe, Laptop, LogOut, Palette, ShieldCheck, Trash2 } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { setAppLocale, useLanguage, type AppLocale } from '@/lib/i18n/language';
 import {
   changePassword,
   deleteOwnAccount,
@@ -19,6 +20,8 @@ type SettingsClientProps = {
 
 export function SettingsClient({ userName, initialSessions }: SettingsClientProps) {
   const router = useRouter();
+  const locale = useLanguage();
+  const isEn = locale === 'en';
   const [sessions, setSessions] = useState<SessionInfo[]>(initialSessions);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -69,17 +72,51 @@ export function SettingsClient({ userName, initialSessions }: SettingsClientProp
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-xl font-bold">Pengaturan Akun</h1>
+        <h1 className="text-xl font-bold">{isEn ? 'Account Settings' : 'Pengaturan Akun'}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
-          Masuk sebagai <span className="font-semibold text-[var(--color-text)]">@{userName}</span>
+          {isEn ? 'Signed in as' : 'Masuk sebagai'}{' '}
+          <span className="font-semibold text-[var(--color-text)]">@{userName}</span>
         </p>
       </div>
+
+      {/* Bahasa / Language */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Globe className="h-4 w-4 text-[var(--color-primary)]" />
+          <h2 className="text-base font-bold">{isEn ? 'Language' : 'Bahasa'}</h2>
+        </div>
+        <div role="group" aria-label="Pilih bahasa" className="inline-flex flex-wrap gap-2">
+          {(
+            [
+              { value: 'id', label: 'Indonesia' },
+              { value: 'en', label: 'English' },
+            ] as Array<{ value: AppLocale; label: string }>
+          ).map((opt) => {
+            const active = locale === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setAppLocale(opt.value)}
+                aria-pressed={active}
+                className={`min-h-[44px] inline-flex items-center rounded-xl border px-4 text-sm font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-semibold'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Tampilan & Tema */}
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Palette className="h-4 w-4 text-[var(--color-primary)]" />
-          <h2 className="text-base font-bold">Tema Tampilan</h2>
+          <h2 className="text-base font-bold">{isEn ? 'Appearance Theme' : 'Tema Tampilan'}</h2>
         </div>
         <ThemeToggle />
       </section>
