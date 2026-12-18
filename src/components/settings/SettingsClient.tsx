@@ -153,13 +153,13 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
         </p>
       </div>
 
-      {/* Bahasa / Language (1 baris, pilihan rata kanan) */}
-      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 shrink-0">
+      {/* Bahasa / Language */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-[var(--color-primary)]" />
           <h2 className="text-base font-bold">{isEn ? 'Language' : 'Bahasa'}</h2>
         </div>
-        <div role="group" aria-label="Pilih bahasa" className="inline-flex items-center gap-1.5 sm:gap-2">
+        <div role="group" aria-label="Pilih bahasa" className="inline-flex flex-wrap gap-2">
           {(
             [
               { value: 'id', label: 'Indonesia' },
@@ -173,7 +173,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
                 type="button"
                 onClick={() => setAppLocale(opt.value)}
                 aria-pressed={active}
-                className={`min-h-[40px] inline-flex items-center rounded-xl border px-3 sm:px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                className={`min-h-[44px] inline-flex items-center rounded-xl border px-4 text-sm font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-semibold'
                     : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
