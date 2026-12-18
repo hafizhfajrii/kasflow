@@ -46,6 +46,12 @@ export function formatShortDateId(isoDate: string): string {
   return `${String(d).padStart(2, '0')} ${monthLabel}`;
 }
 
+export function formatFullDateId(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const monthLabel = SHORT_MONTHS_ID[(m - 1) % 12] ?? String(m);
+  return `${String(d).padStart(2, '0')} ${monthLabel} ${y}`;
+}
+
 export function formatMonthYearId(yyyyMm: string): string {
   const [y, m] = yyyyMm.split('-').map(Number);
   const monthLabel = FULL_MONTHS_ID[(m - 1) % 12] ?? String(m);
@@ -342,6 +348,7 @@ export function buildIncomeExpenseSeries(
 export type CategorySlice = {
   name: string;
   value: number;
+  percent: number;
   color: string;
 };
 
@@ -362,27 +369,18 @@ export function buildExpenseByCategory(
     totals.set(name, (totals.get(name) ?? 0) + tx.nominal);
   }
 
+  const grandTotal = Array.from(totals.values()).reduce((sum, v) => sum + v, 0);
+
   const sorted = Array.from(totals.entries())
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value);
 
-  const pickColor = (name: string, index: number) =>
-    catColors.get(name) || DONUT_COLORS[index % DONUT_COLORS.length];
-
-  if (sorted.length <= 6) {
-    return sorted.map((item, i) => ({
-      ...item,
-      color: pickColor(item.name, i),
-    }));
-  }
-
-  const top5 = sorted.slice(0, 5);
-  const restSum = sorted.slice(5).reduce((sum, item) => sum + item.value, 0);
-
-  return [
-    ...top5.map((item, i) => ({ ...item, color: pickColor(item.name, i) })),
-    { name: 'Lainnya', value: restSum, color: DONUT_COLORS[5] },
-  ];
+  return sorted.map((item, i) => ({
+    name: item.name,
+    value: item.value,
+    percent: grandTotal > 0 ? Number(((item.value / grandTotal) * 100).toFixed(1)) : 0,
+    color: catColors.get(item.name) || DONUT_COLORS[i % DONUT_COLORS.length],
+  }));
 }
 
 export type BalanceTrendPoint = {

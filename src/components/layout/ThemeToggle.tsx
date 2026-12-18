@@ -29,6 +29,16 @@ function applyTheme(next: ThemeMode) {
   if (next === 'dark') root.classList.add('dark');
 }
 
+export function ThemeSync() {
+  const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    applyTheme(mode);
+  }, [mode]);
+
+  return null;
+}
+
 export function ThemeToggle() {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
@@ -36,28 +46,40 @@ export function ThemeToggle() {
     applyTheme(mode);
   }, [mode]);
 
-  function cycleTheme() {
-    const order: ThemeMode[] = ['system', 'light', 'dark'];
-    const next = order[(order.indexOf(mode) + 1) % order.length];
+  function selectTheme(next: ThemeMode) {
     localStorage.setItem(STORAGE_KEY, next);
     applyTheme(next);
     listeners.forEach((l) => l());
   }
 
-  const label = mode === 'light' ? 'Terang' : mode === 'dark' ? 'Gelap' : 'Sistem';
+  const options: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
+    { value: 'system', label: 'Sistem', icon: Monitor },
+    { value: 'light', label: 'Terang', icon: Sun },
+    { value: 'dark', label: 'Gelap', icon: Moon },
+  ];
 
   return (
-    <button
-      type="button"
-      onClick={cycleTheme}
-      title={`Tema: ${label}`}
-      aria-label={`Ubah tema (saat ini ${label})`}
-      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
-    >
-      {mode === 'light' && <Sun className="h-4 w-4" />}
-      {mode === 'dark' && <Moon className="h-4 w-4" />}
-      {mode === 'system' && <Monitor className="h-4 w-4" />}
-      <span className="hidden sm:inline">{label}</span>
-    </button>
+    <div role="group" aria-label="Pilih tema" className="inline-flex flex-wrap gap-2">
+      {options.map((opt) => {
+        const Icon = opt.icon;
+        const active = mode === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => selectTheme(opt.value)}
+            aria-pressed={active}
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors cursor-pointer ${
+              active
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-semibold'
+                : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

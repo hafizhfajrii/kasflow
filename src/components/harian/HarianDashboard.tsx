@@ -22,6 +22,7 @@ import {
   buildIncomeExpenseSeries,
   calculatePeriodSummary,
   formatAxisNumber,
+  formatFullDateId,
   formatRupiah,
   formatShortDateId,
   getPeriodRange,
@@ -102,7 +103,7 @@ export function HarianDashboard() {
         <div>
           <h1 className="text-xl font-bold">Ringkasan Harian</h1>
           <p className="text-xs text-[var(--color-text-muted)]">
-            {PERIOD_OPTIONS.find((o) => o.value === preset)?.label} ({range.start} s/d {range.end})
+            {PERIOD_OPTIONS.find((o) => o.value === preset)?.label} ({formatFullDateId(range.start)} s/d {formatFullDateId(range.end)})
           </p>
         </div>
 
@@ -181,10 +182,7 @@ export function HarianDashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Grafik 1: Pemasukan vs Pengeluaran */}
         <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
-          <div>
-            <h2 className="text-base font-bold">Pemasukan vs Pengeluaran</h2>
-            <p className="text-xs text-[var(--color-text-muted)]">Perbandingan arus masuk dan keluar</p>
-          </div>
+          <h2 className="text-base font-bold">Pemasukan vs Pengeluaran</h2>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={incomeExpenseData}>
@@ -199,48 +197,64 @@ export function HarianDashboard() {
           </div>
         </section>
 
-        {/* Grafik 2: Pengeluaran per Kategori */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
-          <div>
-            <h2 className="text-base font-bold">Pengeluaran per Kategori</h2>
-            <p className="text-xs text-[var(--color-text-muted)]">Maksimal 6 kategori terbesar</p>
-          </div>
+        {/* Grafik 2: Pengeluaran per Kategori (gaya Wallet: total Rp di tengah, daftar di bawah) */}
+        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4">
+          <h2 className="text-base font-bold">Pengeluaran per Kategori</h2>
           {categorySlices.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-sm text-[var(--color-text-muted)]">
+            <div className="h-56 flex items-center justify-center text-sm text-[var(--color-text-muted)]">
               Belum ada pengeluaran di periode ini.
             </div>
           ) : (
-            <div className="h-64 w-full flex flex-col sm:flex-row items-center gap-4">
-              <div className="h-48 w-full sm:w-1/2">
+            <div className="space-y-4">
+              <div className="relative h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={categorySlices}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={45}
-                      outerRadius={75}
+                      innerRadius={62}
+                      outerRadius={92}
                       paddingAngle={2}
                     >
                       {categorySlices.map((slice) => (
                         <Cell key={slice.name} fill={slice.color} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
+                    <Tooltip
+                      formatter={(val, name) => [
+                        formatRupiah(Number(val ?? 0)),
+                        String(name ?? ''),
+                      ]}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                  <span className="text-[11px] font-medium text-[var(--color-text-muted)]">
+                    Total
+                  </span>
+                  <span className="text-sm sm:text-base font-bold tabular-nums">
+                    {formatRupiah(summary.totalKeluar)}
+                  </span>
+                </div>
               </div>
-              <ul className="w-full sm:w-1/2 space-y-1.5 text-xs">
+
+              <ul className="divide-y divide-[var(--color-border)] text-xs">
                 {categorySlices.map((s) => (
-                  <li key={s.name} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 truncate">
+                  <li key={s.name} className="flex items-center justify-between gap-3 py-2">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        className="h-3 w-3 rounded-full shrink-0"
                         style={{ backgroundColor: s.color }}
                       />
-                      <span className="truncate">{s.name}</span>
+                      <span className="font-medium truncate">{s.name}</span>
                     </span>
-                    <span className="font-semibold tabular-nums">{formatRupiah(s.value)}</span>
+                    <span className="flex items-center gap-3 shrink-0 tabular-nums">
+                      <span className="text-[var(--color-text-muted)] font-medium">
+                        {s.percent}%
+                      </span>
+                      <span className="font-bold">{formatRupiah(s.value)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>

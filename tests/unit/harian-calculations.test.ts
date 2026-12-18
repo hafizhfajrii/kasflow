@@ -100,7 +100,7 @@ describe('Harian pure calculations', () => {
     expect(getBucketGranularity('2026-01-01', '2026-12-15')).toBe('month');
   });
 
-  it('groups donut expenses into max 6 slices + Lainnya', () => {
+  it('returns all expense categories sorted descending with percentages and custom colors', () => {
     const manyExpenses: HarianTransaction[] = [
       { id: 'e1', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 700_000, category_id: 'c2', tanggal: '2026-12-05', catatan: '' },
       { id: 'e2', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 600_000, category_id: 'c3', tanggal: '2026-12-05', catatan: '' },
@@ -111,11 +111,13 @@ describe('Harian pure calculations', () => {
       { id: 'e7', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 100_000, category_id: 'c8', tanggal: '2026-12-05', catatan: '' },
     ];
     const slices = buildExpenseByCategory(manyExpenses, categories, '2026-12-01', '2026-12-31');
-    expect(slices.length).toBe(6);
-    expect(slices[0].color).toBe('#F97316'); // uses category's custom color
+    expect(slices.length).toBe(7);
+    expect(slices[0].name).toBe('Makan');
+    expect(slices[0].color).toBe('#F97316');
+    expect(slices[0].percent).toBe(25); // 700k / 2800k = 25%
     expect(slices[1].color).toBe('#0EA5E9');
-    expect(slices[5].name).toBe('Lainnya');
-    expect(slices[5].value).toBe(300_000); // 200k + 100k
+    expect(slices[6].name).toBe('Donasi');
+    expect(slices[6].value).toBe(100_000);
   });
 
   it('builds income/expense series with Indonesian short month labels (e.g. 01 Des) and balance trend', () => {

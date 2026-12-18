@@ -19,7 +19,7 @@ import {
   Boxes,
   X,
 } from 'lucide-react';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeSync } from './ThemeToggle';
 import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 import { useBisnisOptional } from '@/components/bisnis/BisnisProvider';
 import { canAccessTab } from '@/lib/bisnis/permissions';
@@ -83,6 +83,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      <ThemeSync />
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
@@ -124,11 +125,10 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
             <span className="hidden sm:inline text-xs font-medium text-[var(--color-text-muted)]">
               @{userName}
             </span>
-            <ThemeToggle />
             <button
               type="button"
               onClick={() => setQuickOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
+              className="hidden md:inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Catat</span>
@@ -164,13 +164,39 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
         <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation with Center Circular Catat Button */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-1 py-1"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1"
       >
         <div className="flex items-center justify-around">
-          {navItems.map((item) => {
+          {navItems.slice(0, Math.ceil(navItems.length / 2)).map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`min-h-[44px] min-w-[56px] flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium ${
+                  active ? 'text-[var(--color-primary)] font-semibold' : 'text-[var(--color-text-muted)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setQuickOpen(true)}
+            aria-label="Catat transaksi"
+            className="-mt-6 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg ring-4 ring-[var(--color-card)] hover:bg-[var(--color-primary-hover)] active:scale-95 transition-transform cursor-pointer"
+          >
+            <Plus className="h-6 w-6" />
+          </button>
+
+          {navItems.slice(Math.ceil(navItems.length / 2)).map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (

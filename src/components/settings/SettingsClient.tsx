@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Laptop, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
+import { Laptop, LogOut, Palette, ShieldCheck, Trash2 } from 'lucide-react';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import {
   changePassword,
   deleteOwnAccount,
@@ -73,6 +74,15 @@ export function SettingsClient({ userName, initialSessions }: SettingsClientProp
           Masuk sebagai <span className="font-semibold text-[var(--color-text)]">@{userName}</span>
         </p>
       </div>
+
+      {/* Tampilan & Tema */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette className="h-4 w-4 text-[var(--color-primary)]" />
+          <h2 className="text-base font-bold">Tema Tampilan</h2>
+        </div>
+        <ThemeToggle />
+      </section>
 
       {/* Ganti Password */}
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4">

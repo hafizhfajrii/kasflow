@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertTriangle, Lock } from 'lucide-react';
-import { formatAxisNumber, formatRupiah, getPeriodRange, getTodayWib } from '@/lib/harian/calculations';
+import { formatAxisNumber, formatFullDateId, formatRupiah, getPeriodRange, getTodayWib } from '@/lib/harian/calculations';
 import {
   aggregateBisnisPeriod,
   buildBisnisCharts,
@@ -73,7 +73,7 @@ export function BisnisDashboard() {
         <div>
           <h1 className="text-xl font-bold">{business?.nama}</h1>
           <p className="text-xs text-[var(--color-text-muted)] capitalize">
-            Usaha {business?.jenis_usaha} · Peran: {currentMember.peran} · {range.start} s/d {range.end}
+            Usaha {business?.jenis_usaha} · Peran: {currentMember.peran} · {formatFullDateId(range.start)} s/d {formatFullDateId(range.end)}
           </p>
         </div>
 
