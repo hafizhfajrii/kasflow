@@ -160,6 +160,17 @@ export default function TransaksiHarianPage() {
     return [...list].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   }, [transactions, selectedMonth, filterJenis, filterCategoryId, sortBy, search, categoryMap]);
 
+  const dateGroups = useMemo(() => {
+    if (sortBy !== 'latest') return [];
+    const groups = new Map<string, HarianTransaction[]>();
+    for (const tx of filtered) {
+      const list = groups.get(tx.tanggal) ?? [];
+      list.push(tx);
+      groups.set(tx.tanggal, list);
+    }
+    return Array.from(groups.entries());
+  }, [filtered, sortBy]);
+
   return (
     <div className="space-y-6">
       {/* Kartu Utama: Header + Pemilih Bulan + 4 Metrik Modern */}
@@ -231,7 +242,7 @@ export default function TransaksiHarianPage() {
               <div
                 role="dialog"
                 aria-label="Atur bulan dan tahun"
-                className="absolute right-0 top-12 z-40 w-64 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3"
+                className="absolute right-0 top-12 z-40 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <button
@@ -365,7 +376,7 @@ export default function TransaksiHarianPage() {
             <div
               role="dialog"
               aria-label="Opsi filter transaksi"
-              className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-xl space-y-3.5"
+              className="absolute right-0 top-12 z-40 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-xl space-y-3.5"
             >
               <div>
                 <p className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
@@ -513,18 +524,11 @@ export default function TransaksiHarianPage() {
             );
           }
 
-          const todayStr = getTodayWib();
           const yesterdayStr = shiftDay(todayStr, -1);
-          const groups = new Map<string, HarianTransaction[]>();
-          for (const tx of filtered) {
-            const list = groups.get(tx.tanggal) ?? [];
-            list.push(tx);
-            groups.set(tx.tanggal, list);
-          }
 
           return (
             <div className="space-y-4">
-              {Array.from(groups.entries()).map(([dateKey, items]) => (
+              {dateGroups.map(([dateKey, items]) => (
                 <div key={dateKey} className="space-y-2">
                   <div className="flex items-center justify-between px-1">
                     <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">

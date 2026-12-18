@@ -80,6 +80,8 @@ function ChartModeToggle({
   );
 }
 
+const AXIS_LINE_STYLE = { stroke: 'var(--color-border)' } as const;
+const AXIS_TICK_STYLE = { fontSize: 11, fill: 'var(--color-text-muted)' } as const;
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--color-card)',
   borderColor: 'var(--color-border)',
@@ -297,15 +299,15 @@ export function HarianDashboard() {
                 <BarChart data={incomeExpenseData}>
                   <XAxis
                     dataKey="label"
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     minTickGap={28}
                   />
                   <YAxis
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     width={46}
                     tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
                   />
@@ -332,15 +334,15 @@ export function HarianDashboard() {
                 <LineChart data={incomeExpenseData}>
                   <XAxis
                     dataKey="label"
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     minTickGap={28}
                   />
                   <YAxis
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     width={46}
                     tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
                   />
@@ -503,15 +505,15 @@ export function HarianDashboard() {
                 <BarChart data={dailyExpenseAvg.points}>
                   <XAxis
                     dataKey="label"
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     minTickGap={28}
                   />
                   <YAxis
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     width={46}
                     tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
                   />
@@ -547,15 +549,15 @@ export function HarianDashboard() {
                 <LineChart data={dailyExpenseAvg.points}>
                   <XAxis
                     dataKey="label"
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     minTickGap={28}
                   />
                   <YAxis
-                    axisLine={{ stroke: 'var(--color-border)' }}
+                    axisLine={AXIS_LINE_STYLE}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                    tick={AXIS_TICK_STYLE}
                     width={46}
                     tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
                   />
@@ -606,15 +608,15 @@ export function HarianDashboard() {
               <LineChart data={balanceTrendData}>
                 <XAxis
                   dataKey="label"
-                  axisLine={{ stroke: 'var(--color-border)' }}
+                  axisLine={AXIS_LINE_STYLE}
                   tickLine={false}
-                  tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                  tick={AXIS_TICK_STYLE}
                   minTickGap={28}
                 />
                 <YAxis
-                  axisLine={{ stroke: 'var(--color-border)' }}
+                  axisLine={AXIS_LINE_STYLE}
                   tickLine={false}
-                  tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }}
+                  tick={AXIS_TICK_STYLE}
                   width={46}
                   tickFormatter={(v) => formatAxisNumber(Number(v), locale)}
                 />

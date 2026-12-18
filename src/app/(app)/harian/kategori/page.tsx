@@ -12,6 +12,100 @@ import { useLanguage } from '@/lib/i18n/language';
 import { SelectId } from '@/components/ui/SelectId';
 import { useHarian } from '@/components/harian/HarianProvider';
 
+function ColorPalettePicker({
+  value,
+  onChange,
+  size = 'md',
+  isEn,
+}: {
+  value: string;
+  onChange: (hex: string) => void;
+  size?: 'sm' | 'md';
+  isEn: boolean;
+}) {
+  const isCustom = !CATEGORY_COLOR_OPTIONS.some((h) => h.toLowerCase() === value.toLowerCase());
+  const btnSize = size === 'sm' ? 'h-6 w-6' : 'h-8 w-8';
+  const iconSize = size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5';
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {CATEGORY_COLOR_OPTIONS.map((hex) => (
+        <button
+          key={hex}
+          type="button"
+          onClick={() => onChange(hex)}
+          aria-label={`Pilih warna ${hex}`}
+          className={`${btnSize} rounded-full border-2 transition-transform cursor-pointer ${
+            value.toLowerCase() === hex.toLowerCase()
+              ? 'border-[var(--color-text)] scale-110'
+              : 'border-transparent'
+          }`}
+          style={{ backgroundColor: hex }}
+        />
+      ))}
+      <label
+        title={isEn ? 'Custom hex color' : 'Pilih warna hex kustom'}
+        className={`relative ${btnSize} rounded-full border-2 inline-flex items-center justify-center cursor-pointer overflow-hidden transition-transform ${
+          isCustom
+            ? 'border-[var(--color-text)] scale-110'
+            : 'border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]'
+        }`}
+        style={{ backgroundColor: isCustom ? value : 'var(--color-bg)' }}
+      >
+        <Palette className={`${iconSize} text-[var(--color-text-muted)]`} />
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={isEn ? 'Custom hex color' : 'Warna hex kustom'}
+          className="sr-only"
+        />
+      </label>
+    </div>
+  );
+}
+
+function IconGridPicker({
+  value,
+  onChange,
+  size = 'md',
+}: {
+  value: string;
+  onChange: (name: string) => void;
+  size?: 'sm' | 'md';
+}) {
+  const btnClass =
+    size === 'sm'
+      ? 'h-8 w-8 rounded-lg'
+      : 'min-h-[40px] min-w-[40px] rounded-xl';
+  const iconClass = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4';
+
+  return (
+    <div className="flex flex-wrap gap-1.5 sm:gap-2">
+      {CATEGORY_ICON_OPTIONS.map((opt) => {
+        const IconComp = opt.icon;
+        const selected = value === opt.name;
+        return (
+          <button
+            key={opt.name}
+            type="button"
+            onClick={() => onChange(opt.name)}
+            title={opt.label}
+            aria-label={`Ikon ${opt.label}`}
+            className={`${btnClass} inline-flex items-center justify-center border cursor-pointer transition-colors ${
+              selected
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+            }`}
+          >
+            <IconComp className={iconClass} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function KategoriHarianPage() {
   const locale = useLanguage();
   const isEn = locale === 'en';
@@ -102,46 +196,7 @@ export default function KategoriHarianPage() {
               {warna}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {CATEGORY_COLOR_OPTIONS.map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                onClick={() => setWarna(hex)}
-                aria-label={`Pilih warna ${hex}`}
-                className={`h-8 w-8 rounded-full border-2 transition-transform cursor-pointer ${
-                  warna.toLowerCase() === hex.toLowerCase()
-                    ? 'border-[var(--color-text)] scale-110'
-                    : 'border-transparent'
-                }`}
-                style={{ backgroundColor: hex }}
-              />
-            ))}
-            <label
-              title={isEn ? 'Custom hex color' : 'Pilih warna hex kustom'}
-              className={`relative h-8 w-8 rounded-full border-2 inline-flex items-center justify-center cursor-pointer overflow-hidden transition-transform ${
-                !CATEGORY_COLOR_OPTIONS.some((h) => h.toLowerCase() === warna.toLowerCase())
-                  ? 'border-[var(--color-text)] scale-110'
-                  : 'border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]'
-              }`}
-              style={{
-                backgroundColor: !CATEGORY_COLOR_OPTIONS.some(
-                  (h) => h.toLowerCase() === warna.toLowerCase()
-                )
-                  ? warna
-                  : 'var(--color-bg)',
-              }}
-            >
-              <Palette className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-              <input
-                type="color"
-                value={warna}
-                onChange={(e) => setWarna(e.target.value)}
-                aria-label={isEn ? 'Custom hex color' : 'Warna hex kustom'}
-                className="sr-only"
-              />
-            </label>
-          </div>
+          <ColorPalettePicker value={warna} onChange={setWarna} isEn={isEn} />
         </div>
 
         {/* Pilihan Ikon */}
@@ -149,28 +204,7 @@ export default function KategoriHarianPage() {
           <p className="text-xs font-medium text-[var(--color-text-muted)]">
             {isEn ? 'Icon' : 'Ikon'}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORY_ICON_OPTIONS.map((opt) => {
-              const IconComp = opt.icon;
-              const selected = icon === opt.name;
-              return (
-                <button
-                  key={opt.name}
-                  type="button"
-                  onClick={() => setIcon(opt.name)}
-                  title={opt.label}
-                  aria-label={`Ikon ${opt.label}`}
-                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border text-xs cursor-pointer transition-colors ${
-                    selected
-                      ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-                      : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-                  }`}
-                >
-                  <IconComp className="h-4 w-4" />
-                </button>
-              );
-            })}
-          </div>
+          <IconGridPicker value={icon} onChange={setIcon} />
         </div>
 
         <button
@@ -224,54 +258,9 @@ export default function KategoriHarianPage() {
                           </button>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {CATEGORY_COLOR_OPTIONS.map((hex) => (
-                            <button
-                              key={hex}
-                              type="button"
-                              onClick={() => setEditingWarna(hex)}
-                              className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
-                                editingWarna.toLowerCase() === hex.toLowerCase()
-                                  ? 'border-[var(--color-text)] scale-110'
-                                  : 'border-transparent'
-                              }`}
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-                          <label
-                            title={isEn ? 'Custom hex color' : 'Pilih warna hex kustom'}
-                            className="relative h-6 w-6 rounded-full border border-dashed border-[var(--color-border)] inline-flex items-center justify-center cursor-pointer bg-[var(--color-card)] hover:border-[var(--color-primary)]"
-                          >
-                            <Palette className="h-3 w-3 text-[var(--color-text-muted)]" />
-                            <input
-                              type="color"
-                              value={editingWarna}
-                              onChange={(e) => setEditingWarna(e.target.value)}
-                              aria-label={isEn ? 'Custom hex color' : 'Warna hex kustom'}
-                              className="sr-only"
-                            />
-                          </label>
-                        </div>
+                        <ColorPalettePicker value={editingWarna} onChange={setEditingWarna} size="sm" isEn={isEn} />
 
-                        <div className="flex flex-wrap gap-1.5">
-                          {CATEGORY_ICON_OPTIONS.map((opt) => {
-                            const IconComp = opt.icon;
-                            return (
-                              <button
-                                key={opt.name}
-                                type="button"
-                                onClick={() => setEditingIcon(opt.name)}
-                                className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
-                                  editingIcon === opt.name
-                                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-                                    : 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-muted)]'
-                                }`}
-                              >
-                                <IconComp className="h-3.5 w-3.5" />
-                              </button>
-                            );
-                          })}
-                        </div>
+                        <IconGridPicker value={editingIcon} onChange={setEditingIcon} size="sm" />
                       </div>
                     ) : (
                       <div className="flex items-center justify-between gap-2">
