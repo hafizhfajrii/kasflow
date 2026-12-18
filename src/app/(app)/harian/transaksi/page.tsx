@@ -533,8 +533,9 @@ export default function TransaksiHarianPage() {
               {dateGroups.map(([dateKey, items]) => (
                 <div key={dateKey} className="space-y-2">
                   <div className="flex items-center justify-between px-1">
-                    <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">
-                      {formatDateGroupLabel(dateKey, todayStr, yesterdayStr, isEn)}
+                    <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-muted)]">
+                      <Calendar className="h-3.5 w-3.5 text-[var(--color-primary)] shrink-0" />
+                      <span>{formatDateGroupLabel(dateKey, todayStr, yesterdayStr, isEn)}</span>
                     </h3>
                     <span className="text-[11px] text-[var(--color-text-muted)] tabular-nums">
                       {items.length} {isEn ? (items.length === 1 ? 'item' : 'items') : 'catatan'}

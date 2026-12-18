@@ -160,6 +160,9 @@ export function HarianProvider({
   async function addCategory(input: { nama: string; jenis: CategoryKind; warna?: string; icon?: string }) {
     const cleanName = toTitleCase(input.nama);
     if (!cleanName) return { ok: false, error: 'Nama kategori wajib diisi.' };
+    if (categories.some((c) => c.jenis === input.jenis && c.nama.toLowerCase() === cleanName.toLowerCase())) {
+      return { ok: false, error: 'Kategori sudah ada.' };
+    }
     if (isPreview) {
       const category: HarianCategory = {
         id: `prev-c-${Date.now()}`,

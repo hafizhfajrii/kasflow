@@ -5,6 +5,7 @@ import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured }
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
 import { formatDeviceLabel } from '@/lib/auth/device-label';
+import { DEFAULT_HARIAN_CATEGORIES } from '@/lib/harian/defaults';
 import {
   checkLoginRateLimit,
   clearLoginFailures,
@@ -79,6 +80,16 @@ export async function signUpWithUsername(input: {
     await admin.auth.admin.deleteUser(created.user.id);
     return { ok: false, error: 'Nama sudah dipakai, coba nama lain.' };
   }
+
+  // Seed default personal categories once at signup to avoid concurrent seeding races
+  await admin.from('categories')?.insert(
+    DEFAULT_HARIAN_CATEGORIES.map((c) => ({
+      ...c,
+      user_id: created.user.id,
+      space: 'harian',
+      created_by: created.user.id,
+    }))
+  );
 
   const server = await createServerSupabaseClient();
   const { error: signInError } = await server.auth.signInWithPassword({

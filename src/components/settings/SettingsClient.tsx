@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Globe, Laptop, LogOut, Palette, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Globe, Laptop, Loader2, LogOut, Palette, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { formatDeviceLabel } from '@/lib/auth/device-label';
 import { setAppLocale, useLanguage, type AppLocale } from '@/lib/i18n/language';
@@ -28,6 +28,8 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   const isEn = locale === 'en';
   const [sessions, setSessions] = useState<SessionInfo[]>(initialSessions);
   const [loadingSessions, setLoadingSessions] = useState(!isPreview && initialSessions.length === 0);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (isPreview || initialSessions.length > 0) return;
@@ -67,16 +69,28 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   }
 
   async function handleRevoke(id: string) {
-    const res = await revokeSession(id);
-    if (res.ok) {
-      setSessions((prev) => prev.filter((s) => s.id !== id));
+    if (revokingId) return;
+    setRevokingId(id);
+    try {
+      const res = await revokeSession(id);
+      if (res.ok) {
+        setSessions((prev) => prev.filter((s) => s.id !== id));
+      }
+    } finally {
+      setRevokingId(null);
     }
   }
 
   async function handleSignOut() {
-    await signOutCurrent();
-    router.push('/masuk');
-    router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOutCurrent();
+      router.push('/masuk');
+      router.refresh();
+    } catch {
+      setSigningOut(false);
+    }
   }
 
   async function handleResetDatabase(e: FormEvent<HTMLFormElement>) {
@@ -139,13 +153,13 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
         </p>
       </div>
 
-      {/* Bahasa / Language */}
-      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
-        <div className="flex items-center gap-2">
+      {/* Bahasa / Language (1 baris, pilihan rata kanan) */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <Globe className="h-4 w-4 text-[var(--color-primary)]" />
           <h2 className="text-base font-bold">{isEn ? 'Language' : 'Bahasa'}</h2>
         </div>
-        <div role="group" aria-label="Pilih bahasa" className="inline-flex flex-wrap gap-2">
+        <div role="group" aria-label="Pilih bahasa" className="inline-flex items-center gap-1.5 sm:gap-2">
           {(
             [
               { value: 'id', label: 'Indonesia' },
@@ -159,7 +173,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
                 type="button"
                 onClick={() => setAppLocale(opt.value)}
                 aria-pressed={active}
-                className={`min-h-[44px] inline-flex items-center rounded-xl border px-4 text-sm font-medium transition-colors cursor-pointer ${
+                className={`min-h-[40px] inline-flex items-center rounded-xl border px-3 sm:px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] font-semibold'
                     : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
@@ -257,11 +271,16 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
           </div>
           <button
             type="button"
+            disabled={signingOut}
             onClick={handleSignOut}
-            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3 text-xs font-semibold hover:bg-[var(--color-bg)] cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3 text-xs font-semibold hover:bg-[var(--color-bg)] disabled:opacity-60 cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            {isEn ? 'Sign Out' : 'Keluar'}
+            {signingOut ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <LogOut className="h-3.5 w-3.5" />
+            )}
+            {signingOut ? (isEn ? 'Signing out...' : 'Keluar...') : isEn ? 'Sign Out' : 'Keluar'}
           </button>
         </div>
 
@@ -286,10 +305,18 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
                 </div>
                 <button
                   type="button"
+                  disabled={revokingId === s.id}
                   onClick={() => handleRevoke(s.id)}
-                  className="min-h-[44px] shrink-0 rounded-xl border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 cursor-pointer"
+                  className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 disabled:opacity-60 cursor-pointer"
                 >
-                  {isEn ? 'End Session' : 'Akhiri Sesi'}
+                  {revokingId === s.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {revokingId === s.id
+                    ? isEn
+                      ? 'Ending...'
+                      : 'Mengakhiri...'
+                    : isEn
+                      ? 'End Session'
+                      : 'Akhiri Sesi'}
                 </button>
               </li>
             ))}

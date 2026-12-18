@@ -120,11 +120,15 @@ export default function KategoriHarianPage() {
   const [editingWarna, setEditingWarna] = useState<string>(CATEGORY_COLOR_OPTIONS[0]);
   const [editingIcon, setEditingIcon] = useState<string>('Tag');
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
+    if (adding) return;
     setError(null);
+    setAdding(true);
     const res = await addCategory({ nama, jenis, warna, icon });
+    setAdding(false);
     if (!res.ok) {
       setError(res.error ?? 'Gagal menambah kategori.');
       return;
@@ -209,10 +213,11 @@ export default function KategoriHarianPage() {
 
         <button
           type="submit"
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] cursor-pointer"
+          disabled={adding}
+          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60 cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          {isEn ? 'Add' : 'Tambah'}
+          {adding ? (isEn ? 'Adding...' : 'Menambahkan...') : isEn ? 'Add' : 'Tambah'}
         </button>
       </form>
 

@@ -43,6 +43,49 @@ const transactionSchema = z.object({
   metode: z.string().max(40).nullable().optional(),
 });
 
+const seedingLocks = new Map<string, Promise<HarianCategory[]>>();
+
+async function seedDefaultCategoriesOnce(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  userId: string
+): Promise<HarianCategory[]> {
+  const existingLock = seedingLocks.get(userId);
+  if (existingLock) return existingLock;
+
+  const task = (async () => {
+    const { data: recheck } = await supabase
+      .from('categories')
+      .select('id, nama, jenis, warna, icon, is_default, deleted_at')
+      .eq('user_id', userId)
+      .eq('space', 'harian')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: true });
+
+    if (recheck && recheck.length > 0) {
+      return recheck as HarianCategory[];
+    }
+
+    const seedRows = DEFAULT_HARIAN_CATEGORIES.map((c) => ({
+      ...c,
+      user_id: userId,
+      space: 'harian',
+      created_by: userId,
+    }));
+    const { data: inserted } = await supabase
+      .from('categories')
+      .insert(seedRows)
+      .select('id, nama, jenis, warna, icon, is_default, deleted_at');
+    return (inserted as HarianCategory[] | null) ?? [];
+  })();
+
+  seedingLocks.set(userId, task);
+  try {
+    return await task;
+  } finally {
+    seedingLocks.delete(userId);
+  }
+}
+
 export async function fetchHarianDataset(userId?: string): Promise<HarianDataset> {
   if (!isSupabaseConfigured()) {
     return { wallets: [], categories: [], transactions: [] };
@@ -70,25 +113,55 @@ export async function fetchHarianDataset(userId?: string): Promise<HarianDataset
       .order('created_at', { ascending: false }),
   ]);
 
+  const txList = (transactions as HarianTransaction[] | null) ?? [];
   let finalCategories = (categories as HarianCategory[] | null) ?? [];
+
   if (finalCategories.length === 0) {
-    const seedRows = DEFAULT_HARIAN_CATEGORIES.map((c) => ({
-      ...c,
-      user_id: resolvedUserId,
-      space: 'harian',
-      created_by: resolvedUserId,
-    }));
-    const { data: inserted } = await supabase
-      .from('categories')
-      .insert(seedRows)
-      .select('id, nama, jenis, warna, icon, is_default, deleted_at');
-    finalCategories = (inserted as HarianCategory[] | null) ?? [];
+    finalCategories = await seedDefaultCategoriesOnce(supabase, resolvedUserId);
+  } else {
+    // Auto-clean duplicate default categories caused by earlier concurrent seeding
+    const usedCatIds = new Set(txList.map((t) => t.category_id).filter(Boolean));
+    const seenDefaultKeys = new Map<string, HarianCategory>();
+    const dupIdsToDelete: string[] = [];
+    const deduped: HarianCategory[] = [];
+
+    for (const cat of finalCategories) {
+      if (!cat.is_default) {
+        deduped.push(cat);
+        continue;
+      }
+      const key = `${cat.jenis}:${cat.nama.trim().toLowerCase()}`;
+      const kept = seenDefaultKeys.get(key);
+      if (!kept) {
+        seenDefaultKeys.set(key, cat);
+        deduped.push(cat);
+      } else if (!usedCatIds.has(cat.id)) {
+        dupIdsToDelete.push(cat.id);
+      } else if (!usedCatIds.has(kept.id)) {
+        // Prefer the one referenced by transactions
+        dupIdsToDelete.push(kept.id);
+        const idx = deduped.indexOf(kept);
+        if (idx !== -1) deduped[idx] = cat;
+        seenDefaultKeys.set(key, cat);
+      } else {
+        deduped.push(cat);
+      }
+    }
+
+    if (dupIdsToDelete.length > 0) {
+      await supabase
+        .from('categories')
+        .update({ deleted_at: new Date().toISOString() })
+        .in('id', dupIdsToDelete)
+        .eq('user_id', resolvedUserId);
+      finalCategories = deduped;
+    }
   }
 
   return {
     wallets: [],
     categories: finalCategories,
-    transactions: (transactions as HarianTransaction[] | null) ?? [],
+    transactions: txList,
   };
 }
 
