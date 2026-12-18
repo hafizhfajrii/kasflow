@@ -63,3 +63,11 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-sector,
+.recharts-rectangle {
+  outline: none !important;
+}

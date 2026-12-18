@@ -4,7 +4,7 @@ import { SettingsClient } from '@/components/settings/SettingsClient';
 
 export default async function PengaturanPage() {
   if (!isSupabaseConfigured()) {
-    return <SettingsClient userName="demo_lokal" initialSessions={[]} />;
+    return <SettingsClient userName="demo_lokal" initialSessions={[]} isPreview={true} />;
   }
 
   const supabase = await createServerSupabaseClient();

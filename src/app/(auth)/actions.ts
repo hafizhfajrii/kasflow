@@ -250,3 +250,56 @@ export async function deleteOwnAccount(currentPassword: string): Promise<ActionR
   await server.auth.signOut();
   return { ok: true };
 }
+
+export async function resetUserDatabase(currentPassword?: string): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) {
+    return { ok: true };
+  }
+
+  const server = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+
+  if (!user || !user.email) {
+    return { ok: false, error: 'Sesi tidak ditemukan.' };
+  }
+
+  if (!currentPassword) {
+    return { ok: false, error: 'Masukkan password saat ini untuk konfirmasi reset.' };
+  }
+
+  const { error: verifyError } = await server.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+
+  if (verifyError) {
+    return { ok: false, error: 'Password salah. Reset data dibatalkan.' };
+  }
+
+  const now = new Date().toISOString();
+  await Promise.all([
+    server
+      .from('transactions')
+      .update({ deleted_at: now })
+      .eq('user_id', user.id)
+      .eq('space', 'harian')
+      .is('deleted_at', null),
+    server
+      .from('categories')
+      .update({ deleted_at: now })
+      .eq('user_id', user.id)
+      .eq('space', 'harian')
+      .eq('is_default', false)
+      .is('deleted_at', null),
+    server
+      .from('wallets')
+      .update({ deleted_at: now })
+      .eq('user_id', user.id)
+      .eq('space', 'harian')
+      .is('deleted_at', null),
+  ]);
+
+  return { ok: true };
+}

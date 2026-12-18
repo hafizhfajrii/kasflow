@@ -8,9 +8,13 @@ import {
   CATEGORY_ICON_OPTIONS,
   CategoryIcon,
 } from '@/lib/harian/category-icons';
+import { useLanguage } from '@/lib/i18n/language';
+import { SelectId } from '@/components/ui/SelectId';
 import { useHarian } from '@/components/harian/HarianProvider';
 
 export default function KategoriHarianPage() {
+  const locale = useLanguage();
+  const isEn = locale === 'en';
   const { categories, addCategory, updateCategory, removeCategory } = useHarian();
   const [nama, setNama] = useState('');
   const [jenis, setJenis] = useState<CategoryKind>('keluar');
@@ -52,9 +56,11 @@ export default function KategoriHarianPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Kategori</h1>
+        <h1 className="text-xl font-bold">{isEn ? 'Categories' : 'Kategori'}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
-          Kelola kategori pemasukan dan pengeluaran.
+          {isEn
+            ? 'Manage your income and expense categories.'
+            : 'Kelola kategori pemasukan dan pengeluaran.'}
         </p>
       </div>
 
@@ -63,7 +69,7 @@ export default function KategoriHarianPage() {
         onSubmit={handleAdd}
         className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4"
       >
-        <h2 className="text-base font-bold">Tambah Kategori</h2>
+        <h2 className="text-base font-bold">{isEn ? 'Add Category' : 'Tambah Kategori'}</h2>
         {error && <p className="text-sm text-[var(--color-expense)]">{error}</p>}
 
         <div className="flex flex-col sm:flex-row gap-3">
@@ -71,22 +77,26 @@ export default function KategoriHarianPage() {
             required
             value={nama}
             onChange={(e) => setNama(e.target.value)}
-            placeholder="Nama kategori"
+            placeholder={isEn ? 'Category name' : 'Nama kategori'}
             className="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm"
           />
-          <select
+          <SelectId
             value={jenis}
-            onChange={(e) => setJenis(e.target.value as CategoryKind)}
-            className="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-          >
-            <option value="keluar">Pengeluaran</option>
-            <option value="masuk">Pemasukan</option>
-          </select>
+            onChange={(v) => setJenis(v as CategoryKind)}
+            ariaLabel={isEn ? 'Category type' : 'Jenis kategori'}
+            className="sm:w-44"
+            options={[
+              { value: 'keluar', label: isEn ? 'Expense' : 'Pengeluaran' },
+              { value: 'masuk', label: isEn ? 'Income' : 'Pemasukan' },
+            ]}
+          />
         </div>
 
         {/* Pilihan Warna */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">Warna</p>
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">
+            {isEn ? 'Color' : 'Warna'}
+          </p>
           <div className="flex flex-wrap gap-2">
             {CATEGORY_COLOR_OPTIONS.map((hex) => (
               <button
@@ -105,7 +115,9 @@ export default function KategoriHarianPage() {
 
         {/* Pilihan Ikon */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">Ikon</p>
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">
+            {isEn ? 'Icon' : 'Ikon'}
+          </p>
           <div className="flex flex-wrap gap-2">
             {CATEGORY_ICON_OPTIONS.map((opt) => {
               const IconComp = opt.icon;
@@ -135,15 +147,15 @@ export default function KategoriHarianPage() {
           className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          Tambah
+          {isEn ? 'Add' : 'Tambah'}
         </button>
       </form>
 
       {/* Daftar Kategori */}
       <div className="grid gap-4 md:grid-cols-2">
         {[
-          { title: 'Pengeluaran', items: keluarCats, accent: 'text-[var(--color-expense)]' },
-          { title: 'Pemasukan', items: masukCats, accent: 'text-[var(--color-income)]' },
+          { title: isEn ? 'Expenses' : 'Pengeluaran', items: keluarCats, accent: 'text-[var(--color-expense)]' },
+          { title: isEn ? 'Income' : 'Pemasukan', items: masukCats, accent: 'text-[var(--color-income)]' },
         ].map((group) => (
           <section
             key={group.title}

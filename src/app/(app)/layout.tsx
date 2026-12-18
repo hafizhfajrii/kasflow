@@ -14,10 +14,7 @@ async function AuthenticatedShell({ children }: { children: ReactNode }) {
           isPreview={true}
           initialData={{ wallets: [], categories: [], transactions: [] }}
         >
-          <AppShell userName="demo_lokal">
-            <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
-              <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (<code>.env.local</code> kosong). Data disimpan sementara di browser.
-            </div>
+          <AppShell userName="demo_lokal" isPreview={true}>
             {children}
           </AppShell>
         </HarianProvider>

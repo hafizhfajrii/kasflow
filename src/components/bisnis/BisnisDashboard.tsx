@@ -60,9 +60,11 @@ export function BisnisDashboard() {
     [raw, currentMember.sensitive]
   );
 
+  const chartGranularity = preset === 'year' ? 'month' : 'day';
+
   const { series, topProducts } = useMemo(
-    () => buildBisnisCharts(sales, expenses, range.start, range.end),
-    [sales, expenses, range]
+    () => buildBisnisCharts(sales, expenses, range.start, range.end, chartGranularity),
+    [sales, expenses, range, chartGranularity]
   );
 
   const lowStockItems = products.filter((p) => p.jenis === 'dagang' && p.stok_qty <= p.min_stok);
@@ -185,7 +187,7 @@ export function BisnisDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={series}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
                   <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Bar dataKey="penjualan" name="Penjualan" fill="#16A34A" radius={[4, 4, 0, 0]} />
@@ -208,7 +210,7 @@ export function BisnisDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
                   <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
                   <Line type="monotone" dataKey="laba" name="Laba Bersih" stroke="#0F766E" strokeWidth={2.5} dot={false} />

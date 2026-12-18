@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Calendar, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import {
   calculatePeriodSummary,
@@ -11,6 +12,8 @@ import {
   SHORT_MONTHS_ID,
 } from '@/lib/harian/calculations';
 import { CategoryIcon } from '@/lib/harian/category-icons';
+import { useLanguage } from '@/lib/i18n/language';
+import { SelectId } from '@/components/ui/SelectId';
 import { useHarian } from '@/components/harian/HarianProvider';
 
 function shiftMonth(yyyyMm: string, delta: number): string {
@@ -20,6 +23,11 @@ function shiftMonth(yyyyMm: string, delta: number): string {
 }
 
 export default function TransaksiHarianPage() {
+  const pathname = usePathname();
+  const locale = useLanguage();
+  const isEn = locale === 'en';
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
   const { transactions, categories, removeTransaction } = useHarian();
   const [selectedMonth, setSelectedMonth] = useState(() => getTodayWib().slice(0, 7));
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -29,6 +37,39 @@ export default function TransaksiHarianPage() {
   const [filterCategoryId, setFilterCategoryId] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'latest' | 'highest' | 'lowest'>('latest');
   const [filterOpen, setFilterOpen] = useState(false);
+
+  useEffect(() => {
+    if (!pickerOpen && !filterOpen) return;
+    function handleMouseDown(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a, nav')) return;
+      if (pickerOpen && monthPickerRef.current && !monthPickerRef.current.contains(target)) {
+        setPickerOpen(false);
+      }
+      if (filterOpen && filterRef.current && !filterRef.current.contains(target)) {
+        setFilterOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setPickerOpen(false);
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [pickerOpen, filterOpen]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setPickerOpen(false);
+      setFilterOpen(false);
+    });
+  }, [pathname]);
 
   const activeFilterCount =
     (filterJenis !== 'all' ? 1 : 0) +
@@ -82,13 +123,14 @@ export default function TransaksiHarianPage() {
       {/* Header & Pemilih Bulan+Tahun Gabungan (Bahasa Indonesia) */}
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">Transaksi Harian</h1>
+          <h1 className="text-xl font-bold">{isEn ? 'Transactions' : 'Transaksi Harian'}</h1>
           <p className="text-xs text-[var(--color-text-muted)]">
-            Catatan pemasukan dan pengeluaran bulan {formatMonthYearId(selectedMonth)}
+            {isEn ? 'Income & expense records for' : 'Catatan pemasukan dan pengeluaran bulan'}{' '}
+            {formatMonthYearId(selectedMonth)}
           </p>
         </div>
 
-        <div className="relative flex items-center gap-1.5">
+        <div ref={monthPickerRef} className="relative flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -187,7 +229,7 @@ export default function TransaksiHarianPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
           <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            Pemasukan · {formatMonthYearId(selectedMonth)}
+            {isEn ? 'Income' : 'Pemasukan'} · {formatMonthYearId(selectedMonth)}
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--color-income)]">
             + {formatRupiah(monthSummary.totalMasuk)}
@@ -195,7 +237,7 @@ export default function TransaksiHarianPage() {
         </div>
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
           <p className="text-xs font-medium text-[var(--color-text-muted)]">
-            Pengeluaran · {formatMonthYearId(selectedMonth)}
+            {isEn ? 'Expenses' : 'Pengeluaran'} · {formatMonthYearId(selectedMonth)}
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--color-expense)]">
             − {formatRupiah(monthSummary.totalKeluar)}
@@ -205,13 +247,17 @@ export default function TransaksiHarianPage() {
 
       {/* Pencarian & Tombol Filter */}
       <div className="space-y-3">
-        <div className="relative flex items-center gap-2">
+        <div ref={filterRef} className="relative flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="h-4 w-4 text-[var(--color-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Cari catatan atau kategori di ${formatMonthYearId(selectedMonth)}...`}
+              placeholder={
+                isEn
+                  ? `Search notes or category in ${formatMonthYearId(selectedMonth)}...`
+                  : `Cari catatan atau kategori di ${formatMonthYearId(selectedMonth)}...`
+              }
               className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-10 pr-3.5 text-sm"
             />
           </div>
@@ -227,7 +273,7 @@ export default function TransaksiHarianPage() {
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            <span>Filter</span>
+            <span>{isEn ? 'Filter' : 'Filter'}</span>
             {activeFilterCount > 0 && (
               <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-[11px] font-bold text-white">
                 {activeFilterCount}
@@ -242,57 +288,56 @@ export default function TransaksiHarianPage() {
               className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-xl space-y-3.5"
             >
               <div>
-                <label htmlFor="flt-jenis" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
-                  Jenis
-                </label>
-                <select
-                  id="flt-jenis"
+                <p className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  {isEn ? 'Type' : 'Jenis'}
+                </p>
+                <SelectId
+                  compact
                   value={filterJenis}
-                  onChange={(e) => {
-                    setFilterJenis(e.target.value as 'all' | 'masuk' | 'keluar');
+                  onChange={(v) => {
+                    setFilterJenis(v as 'all' | 'masuk' | 'keluar');
                     setFilterCategoryId('all');
                   }}
-                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                >
-                  <option value="all">Semua Jenis</option>
-                  <option value="keluar">Pengeluaran</option>
-                  <option value="masuk">Pemasukan</option>
-                </select>
+                  ariaLabel={isEn ? 'Type' : 'Jenis'}
+                  options={[
+                    { value: 'all', label: isEn ? 'All Types' : 'Semua Jenis' },
+                    { value: 'keluar', label: isEn ? 'Expenses' : 'Pengeluaran' },
+                    { value: 'masuk', label: isEn ? 'Income' : 'Pemasukan' },
+                  ]}
+                />
               </div>
 
               <div>
-                <label htmlFor="flt-kategori" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
-                  Kategori
-                </label>
-                <select
-                  id="flt-kategori"
+                <p className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  {isEn ? 'Category' : 'Kategori'}
+                </p>
+                <SelectId
+                  compact
                   value={filterCategoryId}
-                  onChange={(e) => setFilterCategoryId(e.target.value)}
-                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                >
-                  <option value="all">Semua Kategori</option>
-                  {filterCategoryOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nama}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setFilterCategoryId}
+                  ariaLabel={isEn ? 'Category' : 'Kategori'}
+                  options={[
+                    { value: 'all', label: isEn ? 'All Categories' : 'Semua Kategori' },
+                    ...filterCategoryOptions.map((c) => ({ value: c.id, label: c.nama })),
+                  ]}
+                />
               </div>
 
               <div>
-                <label htmlFor="flt-urutkan" className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
-                  Urutkan
-                </label>
-                <select
-                  id="flt-urutkan"
+                <p className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  {isEn ? 'Sort by' : 'Urutkan'}
+                </p>
+                <SelectId
+                  compact
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'latest' | 'highest' | 'lowest')}
-                  className="w-full min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
-                >
-                  <option value="latest">Terbaru</option>
-                  <option value="highest">Nominal Terbesar</option>
-                  <option value="lowest">Nominal Terkecil</option>
-                </select>
+                  onChange={(v) => setSortBy(v as 'latest' | 'highest' | 'lowest')}
+                  ariaLabel={isEn ? 'Sort by' : 'Urutkan'}
+                  options={[
+                    { value: 'latest', label: isEn ? 'Latest' : 'Terbaru' },
+                    { value: 'highest', label: isEn ? 'Highest Amount' : 'Nominal Terbesar' },
+                    { value: 'lowest', label: isEn ? 'Lowest Amount' : 'Nominal Terkecil' },
+                  ]}
+                />
               </div>
 
               <div className="flex items-center justify-between pt-1">
@@ -305,14 +350,14 @@ export default function TransaksiHarianPage() {
                   }}
                   className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-expense)] cursor-pointer"
                 >
-                  Reset Filter
+                  {isEn ? 'Reset Filters' : 'Reset Filter'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFilterOpen(false)}
                   className="min-h-[36px] rounded-xl bg-[var(--color-primary)] px-4 text-xs font-semibold text-white cursor-pointer"
                 >
-                  Terapkan
+                  {isEn ? 'Apply' : 'Terapkan'}
                 </button>
               </div>
             </div>

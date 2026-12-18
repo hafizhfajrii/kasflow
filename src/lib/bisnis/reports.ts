@@ -1,7 +1,7 @@
 import type { SensitiveSettings } from './permissions';
 import type { BusinessExpense, BusinessSale } from '@/components/bisnis/BisnisProvider';
 import type { StockMovement } from '@/lib/finance/types';
-import { formatShortDateId, getBucketGranularity, SHORT_MONTHS_ID } from '@/lib/harian/calculations';
+import { formatShortDateId, getBucketGranularity, SHORT_MONTHS_ID, type BucketGranularity } from '@/lib/harian/calculations';
 
 export function calculateProfitAndLoss(input: {
   penjualan: number;
@@ -142,9 +142,10 @@ export function buildBisnisCharts(
   sales: BusinessSale[],
   expenses: BusinessExpense[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  granularityOverride?: BucketGranularity
 ) {
-  const granularity = getBucketGranularity(startDate, endDate);
+  const granularity = granularityOverride ?? getBucketGranularity(startDate, endDate);
   const bucketMap = new Map<string, { label: string; penjualan: number; biaya: number; laba: number }>();
 
   const toKey = (dateStr: string) => {

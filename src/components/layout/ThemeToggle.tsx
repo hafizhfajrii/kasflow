@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { Moon, Sun, Monitor } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n/language';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -41,6 +42,8 @@ export function ThemeSync() {
 
 export function ThemeToggle() {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const locale = useLanguage();
+  const isEn = locale === 'en';
 
   useEffect(() => {
     applyTheme(mode);
@@ -53,9 +56,9 @@ export function ThemeToggle() {
   }
 
   const options: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
-    { value: 'system', label: 'Sistem', icon: Monitor },
-    { value: 'light', label: 'Terang', icon: Sun },
-    { value: 'dark', label: 'Gelap', icon: Moon },
+    { value: 'system', label: isEn ? 'System' : 'Sistem', icon: Monitor },
+    { value: 'light', label: isEn ? 'Light' : 'Terang', icon: Sun },
+    { value: 'dark', label: isEn ? 'Dark' : 'Gelap', icon: Moon },
   ];
 
   return (

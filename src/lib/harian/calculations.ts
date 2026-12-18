@@ -320,9 +320,10 @@ export type IncomeExpensePoint = {
 export function buildIncomeExpenseSeries(
   transactions: HarianTransaction[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  granularityOverride?: BucketGranularity
 ): IncomeExpensePoint[] {
-  const granularity = getBucketGranularity(startDate, endDate);
+  const granularity = granularityOverride ?? getBucketGranularity(startDate, endDate);
   const keys = enumerateBuckets(startDate, endDate, granularity);
   const map = new Map<string, { masuk: number; keluar: number }>();
   for (const k of keys) map.set(k, { masuk: 0, keluar: 0 });
@@ -394,9 +395,10 @@ export function buildBalanceTrendSeries(
   wallets: HarianWallet[],
   transactions: HarianTransaction[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  granularityOverride?: BucketGranularity
 ): BalanceTrendPoint[] {
-  const granularity = getBucketGranularity(startDate, endDate);
+  const granularity = granularityOverride ?? getBucketGranularity(startDate, endDate);
   const keys = enumerateBuckets(startDate, endDate, granularity);
 
   const initialTotal = wallets

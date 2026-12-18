@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatFullDateId, FULL_MONTHS_ID } from '@/lib/harian/calculations';
 
@@ -13,9 +14,35 @@ type DatePickerIdProps = {
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
 
 export function DatePickerId({ value, onChange, ariaLabel = 'Pilih tanggal' }: DatePickerIdProps) {
+  const pathname = usePathname();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(() => Number(value.slice(0, 4)) || 2026);
   const [viewMonth, setViewMonth] = useState(() => Number(value.slice(5, 7)) || 12);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleMouseDown(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a, nav')) return;
+      if (containerRef.current && !containerRef.current.contains(target)) {
+        setOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    queueMicrotask(() => setOpen(false));
+  }, [pathname]);
 
   function shiftViewMonth(delta: number) {
     const dt = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1));
@@ -35,7 +62,7 @@ export function DatePickerId({ value, onChange, ariaLabel = 'Pilih tanggal' }: D
   ];
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => {

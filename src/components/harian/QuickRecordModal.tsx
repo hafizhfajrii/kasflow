@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
 import { getTodayWib, type CategoryKind } from '@/lib/harian/calculations';
 import { CategoryIcon } from '@/lib/harian/category-icons';
 import { DatePickerId } from '@/components/ui/DatePickerId';
+import { useLanguage } from '@/lib/i18n/language';
 import { useHarianOptional } from './HarianProvider';
 
 type QuickRecordModalProps = {
@@ -24,6 +25,8 @@ const QUICK_AMOUNTS = [
 const PAYMENT_METHODS = ['Cash', 'QRIS / E-Wallet', 'Transfer Bank', 'Kartu'] as const;
 
 export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
+  const locale = useLanguage();
+  const isEn = locale === 'en';
   const harian = useHarianOptional();
   const [step, setStep] = useState<'pick' | 'form'>('pick');
   const [jenis, setJenis] = useState<CategoryKind>('keluar');
@@ -147,10 +150,16 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-bold">
             {step === 'pick'
-              ? 'Catat di Ruang Harian'
+              ? isEn
+                ? 'Record in Personal'
+                : 'Catat di Ruang Harian'
               : jenis === 'masuk'
-                ? 'Catat Pemasukan'
-                : 'Catat Pengeluaran'}
+                ? isEn
+                  ? 'Record Income'
+                  : 'Catat Pemasukan'
+                : isEn
+                  ? 'Record Expense'
+                  : 'Catat Pengeluaran'}
           </h2>
           <button
             type="button"
@@ -170,10 +179,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
               className="min-h-[52px] flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-left hover:border-[var(--color-primary)] transition-colors cursor-pointer"
             >
               <ArrowUpRight className="h-5 w-5 text-[var(--color-expense)]" />
-              <div>
-                <p className="text-sm font-semibold">Pengeluaran</p>
-                <p className="text-xs text-[var(--color-text-muted)]">Belanja, makan, tagihan</p>
-              </div>
+              <span className="text-sm font-semibold">{isEn ? 'Expense' : 'Pengeluaran'}</span>
             </button>
 
             <button
@@ -182,10 +188,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
               className="min-h-[52px] flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-left hover:border-[var(--color-primary)] transition-colors cursor-pointer"
             >
               <ArrowDownLeft className="h-5 w-5 text-[var(--color-income)]" />
-              <div>
-                <p className="text-sm font-semibold">Pemasukan</p>
-                <p className="text-xs text-[var(--color-text-muted)]">Gaji, bonus, pendapatan lain</p>
-              </div>
+              <span className="text-sm font-semibold">{isEn ? 'Income' : 'Pemasukan'}</span>
             </button>
           </div>
         ) : (
@@ -199,7 +202,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
             {/* Nominal dengan Rp di depan & pintasan cepat */}
             <div className="space-y-2">
               <label htmlFor="tx-nominal" className="block text-xs font-medium">
-                Nominal
+                {isEn ? 'Amount' : 'Nominal'}
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-[var(--color-text-muted)]">
@@ -242,7 +245,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
 
             {/* Kategori dengan Ikon & Warna */}
             <div className="space-y-1.5">
-              <p className="text-xs font-medium">Kategori</p>
+              <p className="text-xs font-medium">{isEn ? 'Category' : 'Kategori'}</p>
               <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5">
                 {filteredCategories.map((c) => {
                   const selected = (categoryId || filteredCategories[0]?.id) === c.id;
@@ -273,7 +276,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
 
             {/* Metode Pembayaran */}
             <div className="space-y-1.5">
-              <p className="text-xs font-medium">Metode</p>
+              <p className="text-xs font-medium">{isEn ? 'Method' : 'Metode'}</p>
               <div className="flex flex-wrap gap-1.5">
                 {PAYMENT_METHODS.map((m) => {
                   const active = metode === m;
@@ -298,19 +301,19 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
             {/* Tanggal (Kalender) & Catatan */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <p className="block text-xs font-medium mb-1">Tanggal (WIB)</p>
+                <p className="block text-xs font-medium mb-1">{isEn ? 'Date (WIB)' : 'Tanggal (WIB)'}</p>
                 <DatePickerId value={tanggal} onChange={setTanggal} ariaLabel="Tanggal transaksi" />
               </div>
               <div>
                 <label htmlFor="tx-note" className="block text-xs font-medium mb-1">
-                  Catatan
+                  {isEn ? 'Notes' : 'Catatan'}
                 </label>
                 <input
                   id="tx-note"
                   type="text"
                   value={catatan}
                   onChange={(e) => setCatatan(e.target.value)}
-                  placeholder="Opsional"
+                  placeholder={isEn ? 'Optional' : 'Opsional'}
                   className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
                 />
               </div>
@@ -322,14 +325,14 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
                 onClick={() => setStep('pick')}
                 className="min-h-[44px] rounded-xl border border-[var(--color-border)] px-4 text-sm font-medium cursor-pointer"
               >
-                Kembali
+                {isEn ? 'Back' : 'Kembali'}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="flex-1 min-h-[44px] rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60 cursor-pointer"
               >
-                {saving ? 'Menyimpan...' : 'Simpan'}
+                {saving ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Save' : 'Simpan'}
               </button>
             </div>
           </form>

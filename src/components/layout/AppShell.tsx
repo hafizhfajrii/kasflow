@@ -30,10 +30,11 @@ type Space = 'harian' | 'bisnis';
 type AppShellProps = {
   activeSpace?: Space;
   userName: string;
+  isPreview?: boolean;
   children: ReactNode;
 };
 
-export function AppShell({ activeSpace, userName, children }: AppShellProps) {
+export function AppShell({ activeSpace, userName, isPreview = false, children }: AppShellProps) {
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
   const bisnis = useBisnisOptional();
@@ -108,7 +109,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
                 }`}
               >
                 <Wallet className="h-3.5 w-3.5" />
-                Harian
+                {isEn ? 'Personal' : 'Harian'}
               </Link>
               <Link
                 href="/bisnis"
@@ -119,12 +120,12 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
                 }`}
               >
                 <Briefcase className="h-3.5 w-3.5" />
-                Bisnis
+                {isEn ? 'Business' : 'Bisnis'}
               </Link>
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 md:gap-4">
             {/* Mobile space switcher on the right */}
             <nav
               aria-label="Pengalih ruang mobile"
@@ -139,7 +140,7 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
                 }`}
               >
                 <Wallet className="h-3.5 w-3.5" />
-                Harian
+                {isEn ? 'Personal' : 'Harian'}
               </Link>
               <Link
                 href="/bisnis"
@@ -150,11 +151,11 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
                 }`}
               >
                 <Briefcase className="h-3.5 w-3.5" />
-                Bisnis
+                {isEn ? 'Business' : 'Bisnis'}
               </Link>
             </nav>
 
-            <span className="hidden sm:inline text-xs font-medium text-[var(--color-text-muted)]">
+            <span className="hidden sm:inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)]">
               @{userName}
             </span>
             <button
@@ -193,7 +194,24 @@ export function AppShell({ activeSpace, userName, children }: AppShellProps) {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">
+          {isPreview && (
+            <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
+              {isEn ? (
+                <>
+                  <strong>Local Preview Mode:</strong> Supabase is not connected yet (
+                  <code>.env.local</code> is empty). Data is stored temporarily in your browser.
+                </>
+              ) : (
+                <>
+                  <strong>Mode Pratinjau Lokal:</strong> Supabase belum dihubungkan (
+                  <code>.env.local</code> kosong). Data disimpan sementara di browser.
+                </>
+              )}
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* Mobile Bottom Navigation with Center Circular Catat Button */}
