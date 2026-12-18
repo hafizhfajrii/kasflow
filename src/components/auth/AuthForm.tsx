@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { signInWithUsername, signUpWithUsername } from '@/app/(auth)/actions';
+import { detectClientDeviceLabel } from '@/lib/auth/device-label';
 
 type AuthFormProps = {
   mode: 'login' | 'register';
@@ -24,8 +25,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     setError(null);
     setLoading(true);
 
-    const deviceLabel =
-      typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 60) : 'Perangkat Web';
+    const deviceLabel = await detectClientDeviceLabel();
 
     const result = isRegister
       ? await signUpWithUsername({ nama, password, deviceLabel })

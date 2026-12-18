@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -27,6 +27,15 @@ import { canAccessTab } from '@/lib/bisnis/permissions';
 import { useLanguage } from '@/lib/i18n/language';
 
 type Space = 'harian' | 'bisnis';
+
+const AppUserContext = createContext<{ userName: string; isPreview: boolean }>({
+  userName: 'demo_lokal',
+  isPreview: false,
+});
+
+export function useAppUser() {
+  return useContext(AppUserContext);
+}
 
 type AppShellProps = {
   activeSpace?: Space;
@@ -87,6 +96,7 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
         ];
 
   return (
+    <AppUserContext.Provider value={{ userName, isPreview }}>
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
       <ThemeSync />
       {/* Top Bar */}
@@ -323,5 +333,6 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
         )
       )}
     </div>
+    </AppUserContext.Provider>
   );
 }

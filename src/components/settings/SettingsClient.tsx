@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Globe, Laptop, LogOut, Palette, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { formatDeviceLabel } from '@/lib/auth/device-label';
 import { setAppLocale, useLanguage, type AppLocale } from '@/lib/i18n/language';
 import {
   changePassword,
   deleteOwnAccount,
+  listActiveSessions,
   resetUserDatabase,
   revokeSession,
   signOutCurrent,
@@ -25,6 +27,22 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   const locale = useLanguage();
   const isEn = locale === 'en';
   const [sessions, setSessions] = useState<SessionInfo[]>(initialSessions);
+  const [loadingSessions, setLoadingSessions] = useState(!isPreview && initialSessions.length === 0);
+
+  useEffect(() => {
+    if (isPreview || initialSessions.length > 0) return;
+    let active = true;
+    listActiveSessions()
+      .then((rows) => {
+        if (active) setSessions(rows);
+      })
+      .finally(() => {
+        if (active) setLoadingSessions(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isPreview, initialSessions.length]);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [signOutOthers, setSignOutOthers] = useState(true);
@@ -247,7 +265,11 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
           </button>
         </div>
 
-        {sessions.length === 0 ? (
+        {loadingSessions ? (
+          <p className="text-sm text-[var(--color-text-muted)]">
+            {isEn ? 'Loading active sessions...' : 'Memuat sesi perangkat...'}
+          </p>
+        ) : sessions.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)]">
             {isEn ? 'No active device sessions recorded.' : 'Belum ada catatan sesi perangkat.'}
           </p>
@@ -256,9 +278,9 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{s.device_label}</p>
+                  <p className="truncate text-sm font-medium">{formatDeviceLabel(s.device_label)}</p>
                   <p className="text-xs text-[var(--color-text-muted)]">
-                    {isEn ? 'Active:' : 'Aktif:'}{' '}
+                    {isEn ? 'Last active:' : 'Terakhir aktif:'}{' '}
                     {new Date(s.last_active_at).toLocaleString(isEn ? 'en-US' : 'id-ID')}
                   </p>
                 </div>

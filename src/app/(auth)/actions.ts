@@ -1,8 +1,10 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
+import { formatDeviceLabel } from '@/lib/auth/device-label';
 import {
   checkLoginRateLimit,
   clearLoginFailures,
@@ -20,6 +22,17 @@ export type SessionInfo = {
   last_active_at: string;
   created_at: string;
 };
+
+async function resolveSessionDeviceLabel(fallbackUa?: string): Promise<string> {
+  try {
+    const h = await headers();
+    const ua = fallbackUa && fallbackUa !== 'Perangkat Web' ? fallbackUa : h.get('user-agent');
+    const city = h.get('x-vercel-ip-city');
+    return formatDeviceLabel(ua, city);
+  } catch {
+    return formatDeviceLabel(fallbackUa);
+  }
+}
 
 export async function signUpWithUsername(input: {
   nama: string;
@@ -77,9 +90,10 @@ export async function signUpWithUsername(input: {
     return { ok: false, error: 'Akun dibuat, tetapi gagal masuk otomatis. Silakan masuk manual.' };
   }
 
+  const deviceLabel = await resolveSessionDeviceLabel(input.deviceLabel);
   await server.from('user_sessions')?.insert({
     user_id: created.user.id,
-    device_label: input.deviceLabel || 'Perangkat Web',
+    device_label: deviceLabel,
   });
 
   return { ok: true };
@@ -121,9 +135,10 @@ export async function signInWithUsername(input: {
 
   clearLoginFailures(rateKey);
 
+  const deviceLabel = await resolveSessionDeviceLabel(input.deviceLabel);
   await server.from('user_sessions')?.insert({
     user_id: data.user.id,
-    device_label: input.deviceLabel || 'Perangkat Web',
+    device_label: deviceLabel,
   });
 
   return { ok: true };
