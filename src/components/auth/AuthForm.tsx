@@ -53,11 +53,11 @@ export function AuthForm({ mode }: AuthFormProps) {
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--color-text)]">
             {isRegister ? 'Buat Akun Baru' : 'Masuk ke KasFlow'}
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            {isRegister
-              ? 'Cukup pakai nama pengguna dan password, tanpa email.'
-              : 'Masuk dengan nama pengguna dan password Anda.'}
-          </p>
+          {isRegister && (
+            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+              Cukup pakai nama pengguna dan password, tanpa email.
+            </p>
+          )}
         </div>
 
         {isRegister && (
@@ -95,7 +95,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               required
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              placeholder="contoh: budi_malang"
+              placeholder="Masukkan nama pengguna"
               className="w-full min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             />
           </div>
