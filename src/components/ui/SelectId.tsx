@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Check, ChevronDown } from 'lucide-react';
 
 export type SelectOption = {
   value: string;
   label: string;
+  color?: string;
+  icon?: ReactNode;
 };
 
 type SelectIdProps = {
@@ -58,6 +60,29 @@ export function SelectId({
 
   const selected = options.find((o) => o.value === value) ?? options[0];
 
+  function renderPrefix(opt?: SelectOption) {
+    if (!opt) return null;
+    if (opt.icon) {
+      return (
+        <span
+          className="h-5 w-5 shrink-0 rounded-md inline-flex items-center justify-center text-white"
+          style={{ backgroundColor: opt.color ?? '#0F766E' }}
+        >
+          {opt.icon}
+        </span>
+      );
+    }
+    if (opt.color) {
+      return (
+        <span
+          className="h-2.5 w-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: opt.color }}
+        />
+      );
+    }
+    return null;
+  }
+
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
@@ -68,7 +93,10 @@ export function SelectId({
         onClick={() => setOpen((o) => !o)}
         className={`w-full ${compact ? 'min-h-[40px]' : 'min-h-[44px]'} inline-flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors cursor-pointer`}
       >
-        <span className="truncate">{selected?.label ?? ''}</span>
+        <span className="flex items-center gap-2 min-w-0">
+          {renderPrefix(selected)}
+          <span className="truncate">{selected?.label ?? ''}</span>
+        </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform ${
             open ? 'rotate-180 text-[var(--color-primary)]' : ''
@@ -100,7 +128,10 @@ export function SelectId({
                     : 'text-[var(--color-text)] hover:bg-[var(--color-bg)]'
                 }`}
               >
-                <span className="truncate">{opt.label}</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  {renderPrefix(opt)}
+                  <span className="truncate">{opt.label}</span>
+                </span>
                 {active && <Check className="h-3.5 w-3.5 shrink-0" />}
               </button>
             );

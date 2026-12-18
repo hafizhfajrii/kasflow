@@ -2,24 +2,44 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Calendar, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import {
   calculatePeriodSummary,
+  formatFullDateId,
   formatMonthYearId,
   formatRupiah,
   formatShortDateId,
   getTodayWib,
   SHORT_MONTHS_ID,
+  type HarianTransaction,
 } from '@/lib/harian/calculations';
 import { CategoryIcon } from '@/lib/harian/category-icons';
 import { useLanguage } from '@/lib/i18n/language';
 import { SelectId } from '@/components/ui/SelectId';
 import { useHarian } from '@/components/harian/HarianProvider';
+import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 
 function shiftMonth(yyyyMm: string, delta: number): string {
   const [y, m] = yyyyMm.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function shiftDay(isoDate: string, delta: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+function formatDateGroupLabel(
+  isoDate: string,
+  todayStr: string,
+  yesterdayStr: string,
+  isEn: boolean
+): string {
+  if (isoDate === todayStr) return isEn ? 'Today' : 'Hari Ini';
+  if (isoDate === yesterdayStr) return isEn ? 'Yesterday' : 'Kemarin';
+  return formatFullDateId(isoDate);
 }
 
 export default function TransaksiHarianPage() {
@@ -28,7 +48,7 @@ export default function TransaksiHarianPage() {
   const isEn = locale === 'en';
   const monthPickerRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
-  const { transactions, categories, removeTransaction } = useHarian();
+  const { transactions, categories } = useHarian();
   const [selectedMonth, setSelectedMonth] = useState(() => getTodayWib().slice(0, 7));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(getTodayWib().slice(0, 4)));
@@ -37,6 +57,7 @@ export default function TransaksiHarianPage() {
   const [filterCategoryId, setFilterCategoryId] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'latest' | 'highest' | 'lowest'>('latest');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<HarianTransaction | null>(null);
 
   useEffect(() => {
     if (!pickerOpen && !filterOpen) return;
@@ -115,7 +136,7 @@ export default function TransaksiHarianPage() {
     if (sortBy === 'lowest') {
       return [...list].sort((a, b) => a.nominal - b.nominal);
     }
-    return list;
+    return [...list].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   }, [transactions, selectedMonth, filterJenis, filterCategoryId, sortBy, search, categoryMap]);
 
   return (
@@ -124,10 +145,6 @@ export default function TransaksiHarianPage() {
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">{isEn ? 'Transactions' : 'Transaksi Harian'}</h1>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {isEn ? 'Income & expense records for' : 'Catatan pemasukan dan pengeluaran bulan'}{' '}
-            {formatMonthYearId(selectedMonth)}
-          </p>
         </div>
 
         <div ref={monthPickerRef} className="relative flex items-center gap-1.5">
@@ -318,7 +335,12 @@ export default function TransaksiHarianPage() {
                   ariaLabel={isEn ? 'Category' : 'Kategori'}
                   options={[
                     { value: 'all', label: isEn ? 'All Categories' : 'Semua Kategori' },
-                    ...filterCategoryOptions.map((c) => ({ value: c.id, label: c.nama })),
+                    ...filterCategoryOptions.map((c) => ({
+                      value: c.id,
+                      label: c.nama,
+                      color: c.warna ?? '#0F766E',
+                      icon: <CategoryIcon name={c.icon} className="h-3 w-3" />,
+                    })),
                   ]}
                 />
               </div>
@@ -373,56 +395,97 @@ export default function TransaksiHarianPage() {
               Tekan tombol <strong>+ Catat</strong> di kanan atas untuk menambahkan transaksi.
             </p>
           </div>
-        ) : (
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] divide-y divide-[var(--color-border)]">
-            {filtered.map((tx) => {
-              const cat = tx.category_id ? categoryMap.get(tx.category_id) : undefined;
-              const catName = cat?.nama || 'Tanpa Kategori';
-              const catColor = cat?.warna ?? '#0F766E';
-              const prefix = tx.jenis === 'masuk' ? '+' : '−';
-              const amountColor =
-                tx.jenis === 'masuk'
-                  ? 'text-[var(--color-income)]'
-                  : 'text-[var(--color-expense)]';
+        ) : (() => {
+          function renderRow(tx: HarianTransaction, includeDate: boolean) {
+            const cat = tx.category_id ? categoryMap.get(tx.category_id) : undefined;
+            const catName = cat?.nama || (isEn ? 'Uncategorized' : 'Tanpa Kategori');
+            const catColor = cat?.warna ?? '#0F766E';
+            const prefix = tx.jenis === 'masuk' ? '+' : '−';
+            const amountColor =
+              tx.jenis === 'masuk'
+                ? 'text-[var(--color-income)]'
+                : 'text-[var(--color-expense)]';
+            const subtitleParts = [
+              includeDate ? formatShortDateId(tx.tanggal) : '',
+              tx.metode ?? '',
+              tx.catatan ?? '',
+            ].filter(Boolean);
 
-              return (
-                <div key={tx.id} className="flex items-center justify-between gap-3 p-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="h-9 w-9 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
-                      style={{ backgroundColor: catColor }}
-                    >
-                      <CategoryIcon name={cat?.icon} className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate">{catName}</p>
+            return (
+              <button
+                key={tx.id}
+                type="button"
+                onClick={() => setEditingTx(tx)}
+                className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-[var(--color-bg)]/60 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="h-9 w-9 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
+                    style={{ backgroundColor: catColor }}
+                  >
+                    <CategoryIcon name={cat?.icon} className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">{catName}</p>
+                    {subtitleParts.length > 0 && (
                       <p className="text-xs text-[var(--color-text-muted)] truncate">
-                        {formatShortDateId(tx.tanggal)}
-                        {tx.metode ? ` · ${tx.metode}` : ''}
-                        {tx.catatan ? ` · ${tx.catatan}` : ''}
+                        {subtitleParts.join(' · ')}
                       </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-sm font-bold tabular-nums ${amountColor}`}>
-                      {prefix} {formatRupiah(tx.nominal)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeTransaction(tx.id)}
-                      aria-label="Hapus transaksi"
-                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-expense)] cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+
+                <span className={`text-sm font-bold tabular-nums shrink-0 ${amountColor}`}>
+                  {prefix} {formatRupiah(tx.nominal)}
+                </span>
+              </button>
+            );
+          }
+
+          if (sortBy !== 'latest') {
+            return (
+              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] divide-y divide-[var(--color-border)] overflow-hidden">
+                {filtered.map((tx) => renderRow(tx, true))}
+              </div>
+            );
+          }
+
+          const todayStr = getTodayWib();
+          const yesterdayStr = shiftDay(todayStr, -1);
+          const groups = new Map<string, HarianTransaction[]>();
+          for (const tx of filtered) {
+            const list = groups.get(tx.tanggal) ?? [];
+            list.push(tx);
+            groups.set(tx.tanggal, list);
+          }
+
+          return (
+            <div className="space-y-4">
+              {Array.from(groups.entries()).map(([dateKey, items]) => (
+                <div key={dateKey} className="space-y-2">
+                  <div className="flex items-center justify-between px-1">
+                    <h3 className="text-xs font-semibold text-[var(--color-text-muted)]">
+                      {formatDateGroupLabel(dateKey, todayStr, yesterdayStr, isEn)}
+                    </h3>
+                    <span className="text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                      {items.length} {isEn ? (items.length === 1 ? 'item' : 'items') : 'catatan'}
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] divide-y divide-[var(--color-border)] overflow-hidden">
+                    {items.map((tx) => renderRow(tx, false))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
+
+      <QuickRecordModal
+        open={editingTx !== null}
+        onClose={() => setEditingTx(null)}
+        editingTransaction={editingTx}
+      />
     </div>
   );
 }

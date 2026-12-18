@@ -181,7 +181,10 @@ export function HarianDashboard() {
   );
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const recentTxs = transactions.slice(0, 5);
+  const recentTxs = useMemo(
+    () => [...transactions].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5),
+    [transactions]
+  );
 
   function toggleSlice(name: string) {
     setSelectedSliceName((prev) => (prev === name ? null : name));

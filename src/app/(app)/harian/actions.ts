@@ -292,6 +292,48 @@ export async function createHarianTransaction(input: {
   return { ok: true, transaction: data as HarianTransaction };
 }
 
+export async function updateHarianTransaction(input: {
+  id: string;
+  jenis: TransactionKind;
+  nominal: number;
+  category_id: string | null;
+  tanggal: string;
+  catatan: string;
+  metode?: string | null;
+}): Promise<{ ok: boolean; error?: string }> {
+  const parsed = transactionSchema.safeParse({
+    ...input,
+    wallet_id: null,
+    to_wallet_id: null,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Data transaksi tidak valid.' };
+  }
+  if (!isSupabaseConfigured()) return { ok: false, error: 'Mode pratinjau lokal.' };
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: 'Sesi tidak ditemukan.' };
+
+  const { error } = await supabase
+    .from('transactions')
+    .update({
+      jenis: parsed.data.jenis,
+      nominal: parsed.data.nominal,
+      category_id: parsed.data.jenis === 'transfer' ? null : parsed.data.category_id,
+      tanggal: parsed.data.tanggal,
+      catatan: parsed.data.catatan,
+      metode: parsed.data.metode ?? null,
+    })
+    .eq('id', input.id)
+    .eq('user_id', user.id)
+    .eq('space', 'harian');
+
+  return error ? { ok: false, error: 'Gagal mengubah transaksi.' } : { ok: true };
+}
+
 export async function softDeleteHarianTransaction(id: string): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured()) return { ok: false, error: 'Mode pratinjau lokal.' };
   const supabase = await createServerSupabaseClient();

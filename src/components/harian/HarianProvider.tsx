@@ -9,6 +9,7 @@ import {
   softDeleteHarianTransaction,
   softDeleteHarianWallet,
   updateHarianCategory,
+  updateHarianTransaction,
   type HarianDataset,
 } from '@/app/(app)/harian/actions';
 import {
@@ -45,6 +46,17 @@ type HarianContextValue = {
     catatan: string;
     metode?: string | null;
   }) => Promise<{ ok: boolean; error?: string }>;
+  updateTransaction: (
+    id: string,
+    updates: {
+      jenis: TransactionKind;
+      nominal: number;
+      category_id: string | null;
+      tanggal: string;
+      catatan: string;
+      metode?: string | null;
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
   removeTransaction: (id: string) => Promise<{ ok: boolean; error?: string }>;
 };
 
@@ -84,7 +96,9 @@ export function HarianProvider({
           });
           setWallets(parsed.wallets ?? []);
           setCategories(hydratedCategories);
-          setTransactions(parsed.transactions ?? []);
+          setTransactions(
+            [...(parsed.transactions ?? [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+          );
         } else {
           const seeded = createInitialPreviewState(getTodayWib());
           setWallets(seeded.wallets);
@@ -236,7 +250,7 @@ export function HarianProvider({
         ...input,
         nominal: Math.round(input.nominal),
       };
-      const next = [tx, ...transactions];
+      const next = [tx, ...transactions].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
       setTransactions(next);
       persistPreview({ wallets, categories, transactions: next });
       return { ok: true };
@@ -244,9 +258,68 @@ export function HarianProvider({
 
     const res = await createHarianTransaction(input);
     if (res.ok && res.transaction) {
-      setTransactions((prev) => [res.transaction!, ...prev]);
+      setTransactions((prev) =>
+        [res.transaction!, ...prev].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+      );
     }
     return { ok: res.ok, error: res.error };
+  }
+
+  async function updateTransaction(
+    id: string,
+    updates: {
+      jenis: TransactionKind;
+      nominal: number;
+      category_id: string | null;
+      tanggal: string;
+      catatan: string;
+      metode?: string | null;
+    }
+  ) {
+    if (updates.nominal <= 0) return { ok: false, error: 'Nominal harus lebih dari 0.' };
+
+    if (isPreview) {
+      const next = transactions
+        .map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                jenis: updates.jenis,
+                nominal: Math.round(updates.nominal),
+                category_id: updates.category_id,
+                tanggal: updates.tanggal,
+                catatan: updates.catatan,
+                metode: updates.metode ?? null,
+              }
+            : t
+        )
+        .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+      setTransactions(next);
+      persistPreview({ wallets, categories, transactions: next });
+      return { ok: true };
+    }
+
+    const res = await updateHarianTransaction({ id, ...updates });
+    if (res.ok) {
+      setTransactions((prev) =>
+        prev
+          .map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  jenis: updates.jenis,
+                  nominal: Math.round(updates.nominal),
+                  category_id: updates.category_id,
+                  tanggal: updates.tanggal,
+                  catatan: updates.catatan,
+                  metode: updates.metode ?? null,
+                }
+              : t
+          )
+          .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+      );
+    }
+    return res;
   }
 
   async function removeTransaction(id: string) {
@@ -274,6 +347,7 @@ export function HarianProvider({
         updateCategory,
         removeCategory,
         addTransaction,
+        updateTransaction,
         removeTransaction,
       }}
     >
