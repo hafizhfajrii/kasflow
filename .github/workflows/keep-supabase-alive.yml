@@ -1,0 +1,29 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Jalan setiap 3 hari sekali pukul 06:00 UTC (13:00 WIB)
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping KasFlow Health Endpoint
+        env:
+          APP_HEALTH_URL: ${{ secrets.APP_HEALTH_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_HEALTH_URL" ]; then
+            echo "Secret APP_HEALTH_URL belum diatur di GitHub Repository Secrets."
+            exit 1
+          fi
+
+          if [ -n "$CRON_SECRET" ]; then
+            curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_HEALTH_URL"
+          else
+            curl -fsS "$APP_HEALTH_URL"
+          fi
+          echo ""
+          echo "Supabase keep-alive ping berhasil."
