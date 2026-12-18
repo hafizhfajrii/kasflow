@@ -347,6 +347,47 @@ export function buildIncomeExpenseSeries(
   }));
 }
 
+export type DailyExpenseAverageResult = {
+  points: Array<{ key: string; label: string; keluar: number }>;
+  average: number;
+  dayCount: number;
+};
+
+export function buildDailyExpenseWithAverage(
+  transactions: HarianTransaction[],
+  startDate: string,
+  endDate: string,
+  todayStr: string = getTodayWib()
+): DailyExpenseAverageResult {
+  const keys = enumerateBuckets(startDate, endDate, 'day');
+  const totals = new Map<string, number>();
+  for (const k of keys) totals.set(k, 0);
+
+  let totalKeluar = 0;
+  for (const tx of transactions) {
+    if (!isActive(tx) || tx.jenis !== 'keluar') continue;
+    if (tx.tanggal < startDate || tx.tanggal > endDate) continue;
+    totals.set(tx.tanggal, (totals.get(tx.tanggal) ?? 0) + tx.nominal);
+    totalKeluar += tx.nominal;
+  }
+
+  const effectiveEnd = endDate > todayStr && startDate <= todayStr ? todayStr : endDate;
+  const dayCount = Math.max(
+    1,
+    Math.floor((parseIsoDate(effectiveEnd).getTime() - parseIsoDate(startDate).getTime()) / 86_400_000) + 1
+  );
+
+  return {
+    points: keys.map((k) => ({
+      key: k,
+      label: formatBucketLabel(k, 'day'),
+      keluar: totals.get(k) ?? 0,
+    })),
+    average: Math.round(totalKeluar / dayCount),
+    dayCount,
+  };
+}
+
 export type CategorySlice = {
   name: string;
   value: number;

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -186,7 +185,6 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={series}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
                   <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
@@ -209,7 +207,6 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
                   <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />
@@ -229,7 +226,6 @@ export function BisnisDashboard() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topProducts} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                   <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={formatAxisNumber} />
                   <YAxis type="category" dataKey="nama" width={110} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(val) => formatRupiah(Number(val ?? 0))} />

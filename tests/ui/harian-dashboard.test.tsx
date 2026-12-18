@@ -19,6 +19,7 @@ vi.mock('recharts', async () => {
     YAxis: Stub,
     CartesianGrid: Stub,
     Tooltip: Stub,
+    ReferenceLine: Stub,
   };
 });
 
@@ -40,11 +41,14 @@ describe('HarianDashboard', () => {
     expect(screen.queryByText('Total Saldo')).toBeNull();
     expect(screen.getByText('Pemasukan Periode Ini')).toBeInTheDocument();
     expect(screen.getByText('Pengeluaran Periode Ini')).toBeInTheDocument();
+    expect(screen.getByText('Rata-rata Pengeluaran')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Filter periode' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '7 Hari' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bulan Lalu' })).toBeInTheDocument();
     expect(screen.getByText('Pemasukan vs Pengeluaran')).toBeInTheDocument();
     expect(screen.getByText('Pengeluaran per Kategori')).toBeInTheDocument();
+    expect(screen.getByText('Rata-rata Pengeluaran Harian')).toBeInTheDocument();
     expect(screen.getByText('Tren Saldo')).toBeInTheDocument();
+    expect(screen.getAllByRole('group', { name: 'Tipe grafik' })).toHaveLength(2);
   });
 });

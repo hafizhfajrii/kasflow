@@ -5,6 +5,7 @@ import {
   wouldCauseNegativeBalance,
   calculatePeriodSummary,
   buildIncomeExpenseSeries,
+  buildDailyExpenseWithAverage,
   buildExpenseByCategory,
   buildBalanceTrendSeries,
   formatRupiah,
@@ -137,6 +138,14 @@ describe('Harian pure calculations', () => {
 
   it('formats rupiah in Indonesian locale', () => {
     expect(formatRupiah(1_250_000)).toBe('Rp 1.250.000');
+  });
+
+  it('builds daily expense series and average over elapsed days', () => {
+    const res = buildDailyExpenseWithAverage(txs, '2026-12-01', '2026-12-10', '2026-12-05');
+    expect(res.points).toHaveLength(10);
+    expect(res.dayCount).toBe(5);
+    expect(res.average).toBe(10_000); // 50_000 / 5 days
+    expect(res.points.find((p) => p.key === '2026-12-03')?.keluar).toBe(50_000);
   });
 
   it('computes 7d, 30d, and last_month period ranges accurately', () => {

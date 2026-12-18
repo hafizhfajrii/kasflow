@@ -5,12 +5,12 @@ import Link from 'next/link';
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Cell,
   Line,
   LineChart,
   Pie,
   PieChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,6 +18,7 @@ import {
 } from 'recharts';
 import {
   buildBalanceTrendSeries,
+  buildDailyExpenseWithAverage,
   buildExpenseByCategory,
   buildIncomeExpenseSeries,
   calculatePeriodSummary,
@@ -34,6 +35,50 @@ import { useLanguage } from '@/lib/i18n/language';
 import { useHarian } from './HarianProvider';
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'last_month' | 'year' | 'custom';
+type ChartMode = 'bar' | 'line';
+
+function ChartModeToggle({
+  mode,
+  onChange,
+  isEn,
+}: {
+  mode: ChartMode;
+  onChange: (next: ChartMode) => void;
+  isEn: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={isEn ? 'Chart type' : 'Tipe grafik'}
+      className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-0.5"
+    >
+      <button
+        type="button"
+        onClick={() => onChange('bar')}
+        aria-pressed={mode === 'bar'}
+        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+          mode === 'bar'
+            ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+            : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+        }`}
+      >
+        Bar
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange('line')}
+        aria-pressed={mode === 'line'}
+        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+          mode === 'line'
+            ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+            : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+        }`}
+      >
+        {isEn ? 'Line' : 'Garis'}
+      </button>
+    </div>
+  );
+}
 
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--color-card)',
@@ -51,6 +96,8 @@ export function HarianDashboard() {
   const [customStart, setCustomStart] = useState(getTodayWib().slice(0, 8) + '01');
   const [customEnd, setCustomEnd] = useState(getTodayWib());
   const [selectedSliceName, setSelectedSliceName] = useState<string | null>(null);
+  const [ieChartMode, setIeChartMode] = useState<ChartMode>('bar');
+  const [dailyAvgChartMode, setDailyAvgChartMode] = useState<ChartMode>('bar');
 
   useEffect(() => {
     if (selectedSliceName === null) return;
@@ -128,6 +175,11 @@ export function HarianDashboard() {
     [transactions, range, chartGranularity]
   );
 
+  const dailyExpenseAvg = useMemo(
+    () => buildDailyExpenseWithAverage(transactions, range.start, range.end),
+    [transactions, range]
+  );
+
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const recentTxs = transactions.slice(0, 5);
 
@@ -190,8 +242,8 @@ export function HarianDashboard() {
         </div>
       </div>
 
-      {/* 2 Kartu Angka (Pemasukan & Pengeluaran) */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* 3 Kartu Angka (Pemasukan, Pengeluaran, & Rata-rata Pengeluaran) */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
           <p className="text-xs font-medium text-[var(--color-text-muted)]">
             {isEn ? 'Income This Period' : 'Pemasukan Periode Ini'}
@@ -223,40 +275,84 @@ export function HarianDashboard() {
               : formatDeltaLabel(summary.totalKeluar, prevSummary.totalKeluar)}
           </p>
         </div>
+
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-1">
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">
+            {isEn ? 'Average Expense' : 'Rata-rata Pengeluaran'}
+          </p>
+          <p className="text-2xl font-bold tabular-nums text-[var(--color-expense)]">
+            {formatRupiah(dailyExpenseAvg.average)}
+          </p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {isEn
+              ? `Per day (${dailyExpenseAvg.dayCount} ${dailyExpenseAvg.dayCount === 1 ? 'day' : 'days'})`
+              : `Per hari (${dailyExpenseAvg.dayCount} hari)`}
+          </p>
+        </div>
       </div>
 
-      {/* 3 Grafik Inti */}
+      {/* 4 Grafik Inti */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Grafik 1: Pemasukan vs Pengeluaran */}
         <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
-          <h2 className="text-base font-bold">
-            {isEn ? 'Income vs Expenses' : 'Pemasukan vs Pengeluaran'}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">
+              {isEn ? 'Income vs Expenses' : 'Pemasukan vs Pengeluaran'}
+            </h2>
+            <ChartModeToggle mode={ieChartMode} onChange={setIeChartMode} isEn={isEn} />
+          </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={incomeExpenseData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
-                <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  itemStyle={{ color: 'var(--color-text)' }}
-                  cursor={{ fill: 'var(--color-border)', fillOpacity: 0.25 }}
-                  formatter={(val) => formatRupiah(Number(val ?? 0))}
-                />
-                <Bar
-                  dataKey="masuk"
-                  name={isEn ? 'Income' : 'Pemasukan'}
-                  fill="#16A34A"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="keluar"
-                  name={isEn ? 'Expenses' : 'Pengeluaran'}
-                  fill="#E11D48"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
+              {ieChartMode === 'bar' ? (
+                <BarChart data={incomeExpenseData}>
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    itemStyle={{ color: 'var(--color-text)' }}
+                    cursor={{ fill: 'var(--color-border)', fillOpacity: 0.25 }}
+                    formatter={(val) => formatRupiah(Number(val ?? 0))}
+                  />
+                  <Bar
+                    dataKey="masuk"
+                    name={isEn ? 'Income' : 'Pemasukan'}
+                    fill="#16A34A"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="keluar"
+                    name={isEn ? 'Expenses' : 'Pengeluaran'}
+                    fill="#E11D48"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              ) : (
+                <LineChart data={incomeExpenseData}>
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    itemStyle={{ color: 'var(--color-text)' }}
+                    formatter={(val) => formatRupiah(Number(val ?? 0))}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="masuk"
+                    name={isEn ? 'Income' : 'Pemasukan'}
+                    stroke="#16A34A"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="keluar"
+                    name={isEn ? 'Expenses' : 'Pengeluaran'}
+                    stroke="#E11D48"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                </LineChart>
+              )}
             </ResponsiveContainer>
           </div>
         </section>
@@ -370,8 +466,83 @@ export function HarianDashboard() {
           )}
         </section>
 
-        {/* Grafik 3: Tren Saldo */}
-        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3 lg:col-span-2">
+        {/* Grafik 3: Rata-rata Pengeluaran Harian */}
+        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold">
+                {isEn ? 'Daily Average Expense' : 'Rata-rata Pengeluaran Harian'}
+              </h2>
+              <p className="text-xs font-semibold tabular-nums text-[var(--color-text-muted)]">
+                {isEn ? 'Avg:' : 'Rata-rata:'}{' '}
+                <span className="text-[var(--color-expense)] font-bold">
+                  {formatRupiah(dailyExpenseAvg.average)}
+                </span>{' '}
+                / {isEn ? 'day' : 'hari'}
+              </p>
+            </div>
+            <ChartModeToggle mode={dailyAvgChartMode} onChange={setDailyAvgChartMode} isEn={isEn} />
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              {dailyAvgChartMode === 'bar' ? (
+                <BarChart data={dailyExpenseAvg.points}>
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    itemStyle={{ color: 'var(--color-text)' }}
+                    cursor={{ fill: 'var(--color-border)', fillOpacity: 0.25 }}
+                    formatter={(val) => formatRupiah(Number(val ?? 0))}
+                  />
+                  <Bar
+                    dataKey="keluar"
+                    name={isEn ? 'Expenses' : 'Pengeluaran'}
+                    fill="#E11D48"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  {dailyExpenseAvg.average > 0 && (
+                    <ReferenceLine
+                      y={dailyExpenseAvg.average}
+                      stroke="#F59E0B"
+                      strokeDasharray="5 5"
+                      strokeWidth={2}
+                    />
+                  )}
+                </BarChart>
+              ) : (
+                <LineChart data={dailyExpenseAvg.points}>
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
+                  <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    itemStyle={{ color: 'var(--color-text)' }}
+                    formatter={(val) => formatRupiah(Number(val ?? 0))}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="keluar"
+                    name={isEn ? 'Expenses' : 'Pengeluaran'}
+                    stroke="#E11D48"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                  {dailyExpenseAvg.average > 0 && (
+                    <ReferenceLine
+                      y={dailyExpenseAvg.average}
+                      stroke="#F59E0B"
+                      strokeDasharray="5 5"
+                      strokeWidth={2}
+                    />
+                  )}
+                </LineChart>
+              )}
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        {/* Grafik 4: Tren Saldo */}
+        <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
           <div>
             <h2 className="text-base font-bold">{isEn ? 'Balance Trend' : 'Tren Saldo'}</h2>
             <p className="text-xs text-[var(--color-text-muted)]">
@@ -381,7 +552,6 @@ export function HarianDashboard() {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={balanceTrendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={28} />
                 <YAxis tick={{ fontSize: 11 }} width={78} tickFormatter={formatAxisNumber} />
                 <Tooltip

@@ -31,8 +31,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   const [pwMessage, setPwMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirmInput, setResetConfirmInput] = useState('');
   const [resetMessage, setResetMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   async function handleChangePassword(e: FormEvent<HTMLFormElement>) {
@@ -66,9 +65,16 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
     e.preventDefault();
     setResetMessage(null);
     if (isPreview) {
+      if (resetConfirmInput.trim().toUpperCase() !== 'RESET') {
+        setResetMessage({
+          type: 'err',
+          text: isEn ? 'Type RESET to confirm.' : 'Ketik RESET untuk konfirmasi.',
+        });
+        return;
+      }
       localStorage.removeItem('kasflow-harian-preview-v1');
       localStorage.removeItem('kasflow-bisnis-preview-v1');
-      setResetConfirmOpen(false);
+      setResetConfirmInput('');
       setResetMessage({
         type: 'ok',
         text: isEn ? 'Local data has been reset.' : 'Data lokal berhasil direset.',
@@ -77,7 +83,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
       return;
     }
 
-    const res = await resetUserDatabase(resetPassword);
+    const res = await resetUserDatabase(resetConfirmInput);
     if (!res.ok) {
       setResetMessage({
         type: 'err',
@@ -85,8 +91,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
       });
       return;
     }
-    setResetPassword('');
-    setResetConfirmOpen(false);
+    setResetConfirmInput('');
     setResetMessage({
       type: 'ok',
       text: isEn ? 'Database has been reset.' : 'Database berhasil direset.',
@@ -107,7 +112,7 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-xl font-bold">{isEn ? 'Account Settings' : 'Pengaturan Akun'}</h1>
         <p className="text-sm text-[var(--color-text-muted)]">
@@ -290,44 +295,31 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
             {resetMessage.text}
           </p>
         )}
-        {!resetConfirmOpen ? (
+        <form onSubmit={handleResetDatabase} className="flex flex-col sm:flex-row gap-2">
+          <input
+            type={isPreview ? 'text' : 'password'}
+            required
+            placeholder={
+              isPreview
+                ? isEn
+                  ? 'Type RESET to confirm'
+                  : 'Ketik RESET untuk konfirmasi'
+                : isEn
+                  ? 'Confirm current password'
+                  : 'Konfirmasi password saat ini'
+            }
+            value={resetConfirmInput}
+            onChange={(e) => setResetConfirmInput(e.target.value)}
+            className="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm"
+          />
           <button
-            type="button"
-            onClick={() => setResetConfirmOpen(true)}
-            className="min-h-[44px] rounded-xl border border-[var(--color-warning)]/50 px-4 text-sm font-semibold text-[var(--color-warning)] hover:bg-[var(--color-warning)]/10 cursor-pointer"
+            type="submit"
+            disabled={isPreview && resetConfirmInput.trim().toUpperCase() !== 'RESET'}
+            className="min-h-[44px] rounded-xl bg-[var(--color-warning)] px-4 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
           >
-            {isEn ? 'Reset All Data' : 'Reset Semua Data'}
+            {isEn ? 'Reset Database' : 'Reset Database'}
           </button>
-        ) : (
-          <form onSubmit={handleResetDatabase} className="flex flex-col sm:flex-row gap-2">
-            {!isPreview && (
-              <input
-                type="password"
-                required
-                placeholder={isEn ? 'Confirm current password' : 'Konfirmasi password saat ini'}
-                value={resetPassword}
-                onChange={(e) => setResetPassword(e.target.value)}
-                className="flex-1 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 text-sm"
-              />
-            )}
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-xl bg-[var(--color-warning)] px-4 text-sm font-semibold text-white cursor-pointer"
-            >
-              {isEn ? 'Confirm Reset' : 'Ya, Reset Data'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setResetConfirmOpen(false);
-                setResetPassword('');
-              }}
-              className="min-h-[44px] rounded-xl border border-[var(--color-border)] px-4 text-sm font-medium cursor-pointer"
-            >
-              {isEn ? 'Cancel' : 'Batal'}
-            </button>
-          </form>
-        )}
+        </form>
       </section>
 
       {/* Hapus Akun */}

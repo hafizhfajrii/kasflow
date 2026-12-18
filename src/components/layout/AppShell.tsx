@@ -9,6 +9,7 @@ import {
   Briefcase,
   LayoutDashboard,
   Package,
+  PieChart,
   Plus,
   Receipt,
   Settings,
@@ -76,7 +77,7 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
     currentSpace === 'harian'
       ? [
           { href: '/harian/transaksi', label: isEn ? 'Transactions' : 'Transaksi', icon: ArrowLeftRight },
-          { href: '/harian', label: isEn ? 'Summary' : 'Ringkasan', icon: LayoutDashboard },
+          { href: '/harian', label: isEn ? 'Summary' : 'Ringkasan', icon: PieChart },
           { href: '/harian/kategori', label: isEn ? 'Categories' : 'Kategori', icon: Tags },
           { href: '/pengaturan', label: isEn ? 'Settings' : 'Pengaturan', icon: Settings },
         ]

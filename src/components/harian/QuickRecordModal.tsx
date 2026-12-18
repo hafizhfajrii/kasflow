@@ -301,7 +301,7 @@ export function QuickRecordModal({ open, onClose }: QuickRecordModalProps) {
             {/* Tanggal (Kalender) & Catatan */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <p className="block text-xs font-medium mb-1">{isEn ? 'Date (WIB)' : 'Tanggal (WIB)'}</p>
+                <p className="block text-xs font-medium mb-1">{isEn ? 'Date' : 'Tanggal'}</p>
                 <DatePickerId value={tanggal} onChange={setTanggal} ariaLabel="Tanggal transaksi" />
               </div>
               <div>
