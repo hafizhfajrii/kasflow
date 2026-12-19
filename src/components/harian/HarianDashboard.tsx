@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   Bar,
   BarChart,
@@ -18,6 +17,7 @@ import {
 } from 'recharts';
 import {
   buildBalanceTrendSeries,
+  buildCategoryBreakdown,
   buildDailyExpenseWithAverage,
   buildExpenseByCategory,
   buildIncomeExpenseSeries,
@@ -25,11 +25,11 @@ import {
   formatAxisNumber,
   formatFullDateId,
   formatRupiah,
-  formatShortDateId,
   getPeriodRange,
   getTodayWib,
+  type CategoryKind,
 } from '@/lib/harian/calculations';
-import { CategoryIcon, PaymentMethodBadge } from '@/lib/harian/category-icons';
+import { CategoryIcon } from '@/lib/harian/category-icons';
 import { DatePickerId } from '@/components/ui/DatePickerId';
 import { useLanguage } from '@/lib/i18n/language';
 import { useHarian } from './HarianProvider';
@@ -100,6 +100,7 @@ export function HarianDashboard() {
   const [selectedSliceName, setSelectedSliceName] = useState<string | null>(null);
   const [ieChartMode, setIeChartMode] = useState<ChartMode>('bar');
   const [dailyAvgChartMode, setDailyAvgChartMode] = useState<ChartMode>('bar');
+  const [breakdownKind, setBreakdownKind] = useState<CategoryKind>('keluar');
 
   useEffect(() => {
     if (selectedSliceName === null) return;
@@ -164,10 +165,9 @@ export function HarianDashboard() {
     [transactions, range]
   );
 
-  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const recentTxs = useMemo(
-    () => [...transactions].sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5),
-    [transactions]
+  const categoryBreakdown = useMemo(
+    () => buildCategoryBreakdown(transactions, categories, range.start, range.end, breakdownKind),
+    [transactions, categories, range, breakdownKind]
   );
 
   function toggleSlice(name: string) {
@@ -175,7 +175,7 @@ export function HarianDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 max-w-full">
       {/* Kartu Utama: Header + Filter Periode + 3 Tile Ringkasan */}
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -187,36 +187,35 @@ export function HarianDashboard() {
             </p>
           </div>
 
-          <div className="w-full lg:w-auto flex flex-col items-start lg:items-end gap-2 min-w-0">
-            <div
-              role="group"
-              aria-label="Filter periode"
-              className="grid grid-cols-6 w-full sm:w-auto sm:flex sm:flex-wrap items-center gap-0.5 sm:gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
-            >
-              {periodOptions.map((opt) => {
-                const active = preset === opt.value;
-                const hideOnMobile = opt.value === 'last_month';
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setPreset(opt.value);
-                      setSelectedSliceName(null);
-                    }}
-                    aria-pressed={active}
-                    className={`${
-                      hideOnMobile ? 'hidden sm:inline-flex' : 'inline-flex'
-                    } items-center justify-center min-h-[34px] rounded-lg px-1 sm:px-3 text-[10px] sm:text-xs font-semibold whitespace-nowrap text-center transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
-                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+          <div className="w-full max-w-full lg:w-auto flex flex-col items-start lg:items-end gap-2 min-w-0">
+            <div className="w-full max-w-full lg:w-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1 overflow-hidden">
+              <div
+                role="group"
+                aria-label="Filter periode"
+                className="flex w-full max-w-full items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
+              >
+                {periodOptions.map((opt) => {
+                  const active = preset === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setPreset(opt.value);
+                        setSelectedSliceName(null);
+                      }}
+                      aria-pressed={active}
+                      className={`shrink-0 whitespace-nowrap inline-flex items-center justify-center min-h-[34px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {preset === 'custom' && (
@@ -639,59 +638,108 @@ export function HarianDashboard() {
         </section>
       </div>
 
-      {/* Transaksi Terbaru */}
-      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Total per Kategori (Filter Pengeluaran / Pemasukan) */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold">
-            {isEn ? 'Recent Transactions' : 'Transaksi Terbaru'}
+            {isEn ? 'Total by Category' : 'Total per Kategori'}
           </h2>
-          <Link
-            href="/harian/transaksi"
-            className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
+          <div
+            role="group"
+            aria-label={isEn ? 'Category breakdown type' : 'Filter jenis kategori'}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-0.5"
           >
-            {isEn ? 'View all' : 'Lihat semua'}
-          </Link>
+            {(
+              [
+                { value: 'keluar', label: isEn ? 'Expenses' : 'Pengeluaran' },
+                { value: 'masuk', label: isEn ? 'Income' : 'Pemasukan' },
+              ] as const
+            ).map((opt) => {
+              const active = breakdownKind === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setBreakdownKind(opt.value)}
+                  aria-pressed={active}
+                  className={`rounded-md px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {recentTxs.length === 0 ? (
+        {categoryBreakdown.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)]">
-            {isEn ? 'No transactions yet.' : 'Belum ada transaksi.'}
+            {breakdownKind === 'keluar'
+              ? isEn
+                ? 'No expenses in this period.'
+                : 'Belum ada pengeluaran di periode ini.'
+              : isEn
+                ? 'No income in this period.'
+                : 'Belum ada pemasukan di periode ini.'}
           </p>
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">
-            {recentTxs.map((tx) => {
-              const cat = tx.category_id ? categoryMap.get(tx.category_id) : undefined;
-              const catName = cat?.nama || (isEn ? 'Uncategorized' : 'Tanpa Kategori');
-              const catColor = cat?.warna ?? '#0F766E';
-              const prefix = tx.jenis === 'masuk' ? '+' : '−';
-              const color =
-                tx.jenis === 'masuk'
+            {categoryBreakdown.map((item, idx) => {
+              const amountColor =
+                breakdownKind === 'masuk'
                   ? 'text-[var(--color-income)]'
                   : 'text-[var(--color-expense)]';
+              const displayName =
+                item.id === '__uncategorized__' && isEn ? 'Uncategorized' : item.name;
 
               return (
-                <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
-                      style={{ backgroundColor: catColor }}
-                    >
-                      <CategoryIcon name={cat?.icon} className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <p className="text-sm font-medium truncate">{catName}</p>
-                        <PaymentMethodBadge metode={tx.metode} />
+                <li key={item.id} className="py-3 space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-5 text-center text-xs font-bold tabular-nums text-[var(--color-text-muted)] shrink-0">
+                        {idx + 1}
+                      </span>
+                      <span
+                        className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center text-white"
+                        style={{ backgroundColor: item.color }}
+                      >
+                        <CategoryIcon name={item.icon} className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold truncate">{displayName}</p>
+                        <p className="text-xs text-[var(--color-text-muted)] tabular-nums">
+                          {item.count}{' '}
+                          {isEn
+                            ? item.count === 1
+                              ? 'transaction'
+                              : 'transactions'
+                            : 'transaksi'}
+                        </p>
                       </div>
-                      <p className="text-xs text-[var(--color-text-muted)] truncate">
-                        {formatShortDateId(tx.tanggal)}
-                        {tx.catatan ? ` · ${tx.catatan}` : ''}
+                    </div>
+
+                    <div className="text-right shrink-0 tabular-nums">
+                      <p className={`text-sm font-bold ${amountColor}`}>
+                        {formatRupiah(item.value)}
+                      </p>
+                      <p className="text-[11px] font-medium text-[var(--color-text-muted)]">
+                        {item.percent}%
                       </p>
                     </div>
                   </div>
-                  <span className={`text-sm font-bold tabular-nums shrink-0 ${color}`}>
-                    {prefix} {formatRupiah(tx.nominal)}
-                  </span>
+
+                  <div className="h-1.5 w-full rounded-full bg-[var(--color-bg)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(2, item.percent))}%`,
+                        backgroundColor: item.color,
+                      }}
+                    />
+                  </div>
                 </li>
               );
             })}

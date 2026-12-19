@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Check, Palette, Pencil, Plus, Trash2, X } from 'lucide-react';
-import type { CategoryKind } from '@/lib/harian/calculations';
+import { toTitleCase, type CategoryKind } from '@/lib/harian/calculations';
 import {
   CATEGORY_COLOR_OPTIONS,
   CATEGORY_ICON_OPTIONS,
@@ -170,6 +170,30 @@ export default function KategoriHarianPage() {
         <h2 className="text-base font-bold">{isEn ? 'Add Category' : 'Tambah Kategori'}</h2>
         {error && <p className="text-sm text-[var(--color-expense)]">{error}</p>}
 
+        {/* Pratinjau Sementara */}
+        <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-bg)]/60 p-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="h-9 w-9 shrink-0 rounded-xl inline-flex items-center justify-center text-white transition-colors"
+              style={{ backgroundColor: warna }}
+            >
+              <CategoryIcon name={icon} className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold truncate">
+                {toTitleCase(nama) || (isEn ? 'Category preview' : 'Pratinjau kategori')}
+              </p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">
+                {isEn ? 'Preview' : 'Tampilan sementara'} ·{' '}
+                {jenis === 'masuk' ? (isEn ? 'Income' : 'Pemasukan') : isEn ? 'Expense' : 'Pengeluaran'}
+              </p>
+            </div>
+          </div>
+          <span className="text-[11px] font-mono text-[var(--color-text-muted)] uppercase shrink-0">
+            {warna}
+          </span>
+        </div>
+
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             required
@@ -239,6 +263,23 @@ export default function KategoriHarianPage() {
                   <li key={c.id} className="py-2.5">
                     {editingId === c.id ? (
                       <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-card)]/60 px-2.5 py-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center text-white transition-colors"
+                              style={{ backgroundColor: editingWarna }}
+                            >
+                              <CategoryIcon name={editingIcon} className="h-4 w-4" />
+                            </span>
+                            <span className="text-sm font-medium truncate">
+                              {toTitleCase(editingName) || (isEn ? 'Category name' : 'Nama kategori')}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono text-[var(--color-text-muted)] uppercase shrink-0">
+                            {editingWarna}
+                          </span>
+                        </div>
+
                         <div className="flex items-center gap-2">
                           <input
                             value={editingName}

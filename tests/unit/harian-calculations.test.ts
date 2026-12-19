@@ -8,6 +8,7 @@ import {
   buildDailyExpenseWithAverage,
   buildExpenseByCategory,
   buildBalanceTrendSeries,
+  buildCategoryBreakdown,
   formatAxisNumber,
   formatRupiah,
   getBucketGranularity,
@@ -149,6 +150,23 @@ describe('Harian pure calculations', () => {
     expect(formatAxisNumber(500_000, 'en')).toBe('500K');
     expect(formatAxisNumber(1_500_000, 'en')).toBe('1.5M');
     expect(formatAxisNumber(-6_000_000, 'en')).toBe('-6M');
+  });
+
+  it('builds category breakdown with totals, frequency, percentages sorted descending', () => {
+    const sample: HarianTransaction[] = [
+      { id: 'b1', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 50_000, category_id: 'c2', tanggal: '2026-12-02', catatan: '' },
+      { id: 'b2', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 150_000, category_id: 'c2', tanggal: '2026-12-03', catatan: '' },
+      { id: 'b3', wallet_id: 'w1', to_wallet_id: null, jenis: 'keluar', nominal: 300_000, category_id: 'c3', tanggal: '2026-12-04', catatan: '' },
+      { id: 'b4', wallet_id: 'w1', to_wallet_id: null, jenis: 'masuk', nominal: 1_000_000, category_id: 'c1', tanggal: '2026-12-01', catatan: '' },
+    ];
+    const keluar = buildCategoryBreakdown(sample, categories, '2026-12-01', '2026-12-31', 'keluar');
+    expect(keluar).toHaveLength(2);
+    expect(keluar[0]).toMatchObject({ name: 'Transport', value: 300_000, count: 1, percent: 60 });
+    expect(keluar[1]).toMatchObject({ name: 'Makan', value: 200_000, count: 2, percent: 40 });
+
+    const masuk = buildCategoryBreakdown(sample, categories, '2026-12-01', '2026-12-31', 'masuk');
+    expect(masuk).toHaveLength(1);
+    expect(masuk[0]).toMatchObject({ name: 'Gaji', value: 1_000_000, count: 1, percent: 100 });
   });
 
   it('builds daily expense series and average over elapsed days', () => {

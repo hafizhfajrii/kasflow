@@ -446,6 +446,62 @@ export function buildExpenseByCategory(
   }));
 }
 
+export type CategoryBreakdownItem = {
+  id: string;
+  name: string;
+  value: number;
+  count: number;
+  percent: number;
+  color: string;
+  icon?: string;
+};
+
+export function buildCategoryBreakdown(
+  transactions: HarianTransaction[],
+  categories: HarianCategory[],
+  startDate: string,
+  endDate: string,
+  kind: CategoryKind
+): CategoryBreakdownItem[] {
+  const catMap = new Map(categories.map((c) => [c.id, c]));
+  const totals = new Map<string, { id: string; name: string; value: number; count: number; color?: string; icon?: string }>();
+
+  for (const tx of transactions) {
+    if (!isActive(tx) || tx.jenis !== kind) continue;
+    if (tx.tanggal < startDate || tx.tanggal > endDate) continue;
+    const cat = tx.category_id ? catMap.get(tx.category_id) : undefined;
+    const key = cat?.id ?? '__uncategorized__';
+    const existing = totals.get(key);
+    if (existing) {
+      existing.value += tx.nominal;
+      existing.count += 1;
+    } else {
+      totals.set(key, {
+        id: key,
+        name: cat?.nama ?? 'Tanpa Kategori',
+        value: tx.nominal,
+        count: 1,
+        color: cat?.warna,
+        icon: cat?.icon,
+      });
+    }
+  }
+
+  const grandTotal = Array.from(totals.values()).reduce((sum, v) => sum + v.value, 0);
+
+  return Array.from(totals.values())
+    .sort((a, b) => b.value - a.value)
+    .map((item, i) => ({
+      id: item.id,
+      name: item.name,
+      value: item.value,
+      count: item.count,
+      percent: grandTotal > 0 ? Number(((item.value / grandTotal) * 100).toFixed(1)) : 0,
+      color: item.color || DONUT_COLORS[i % DONUT_COLORS.length],
+      icon: item.icon,
+    }));
+}
+
 export type BalanceTrendPoint = {
   key: string;
   label: string;

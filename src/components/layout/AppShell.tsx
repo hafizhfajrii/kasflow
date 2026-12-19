@@ -205,7 +205,7 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">
+        <main className="flex-1 min-w-0 w-full p-4 pb-24 md:p-6 md:pb-6">
           {isPreview && (
             <div className="mb-4 rounded-xl border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 px-4 py-2.5 text-xs text-[var(--color-text)]">
               {isEn ? (

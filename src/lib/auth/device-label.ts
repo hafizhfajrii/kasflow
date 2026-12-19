@@ -16,7 +16,10 @@ export function formatDeviceLabel(rawUa?: string | null, city?: string | null): 
 
   // Already a formatted label (e.g. "Chrome · Windows · Malang")
   if (!trimmed.includes('Mozilla/') && !trimmed.includes('AppleWebKit')) {
-    return cleanCity && !trimmed.includes(cleanCity) ? `${trimmed} · ${cleanCity}` : trimmed;
+    const normalized = trimmed.replace(/\bAndroid\s+\d+\s*\(([^)]+)\)/i, '$1');
+    return cleanCity && !normalized.includes(cleanCity)
+      ? `${normalized} · ${cleanCity}`
+      : normalized;
   }
 
   let browser = 'Browser';
@@ -76,8 +79,8 @@ export async function detectClientDeviceLabel(): Promise<string> {
         os = major >= 13 ? 'Windows 11' : 'Windows 10';
       } else if (platform === 'macOS' && major >= 11) {
         os = `macOS ${major}`;
-      } else if (platform === 'Android' && major >= 1) {
-        os = model ? `Android ${major} (${model})` : `Android ${major}`;
+      } else if (platform === 'Android') {
+        os = model || (major >= 1 ? `Android ${major}` : 'Android');
       }
     }
   } catch {

@@ -2,7 +2,18 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Globe, Laptop, Loader2, LogOut, Palette, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  Globe,
+  Laptop,
+  Loader2,
+  LogOut,
+  Palette,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { formatDeviceLabel } from '@/lib/auth/device-label';
 import { setAppLocale, useLanguage, type AppLocale } from '@/lib/i18n/language';
@@ -15,6 +26,11 @@ import {
   signOutCurrent,
   type SessionInfo,
 } from '@/app/(auth)/actions';
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
 
 type SettingsClientProps = {
   userName: string;
@@ -30,6 +46,43 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   const [loadingSessions, setLoadingSessions] = useState(!isPreview && initialSessions.length === 0);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)')?.matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone) {
+      queueMicrotask(() => setIsInstalled(true));
+    }
+
+    function handleBeforeInstall(e: Event) {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    }
+    function handleAppInstalled() {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  async function handleInstallApp() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  }
 
   useEffect(() => {
     if (isPreview || initialSessions.length > 0) return;
@@ -193,6 +246,56 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
           <h2 className="text-base font-bold">{isEn ? 'Appearance Theme' : 'Tema Tampilan'}</h2>
         </div>
         <ThemeToggle />
+      </section>
+
+      {/* Install Aplikasi (PWA) */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Download className="h-4 w-4 text-[var(--color-primary)]" />
+          <h2 className="text-base font-bold">{isEn ? 'Install App' : 'Pasang Aplikasi'}</h2>
+        </div>
+
+        {isInstalled ? (
+          <div className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-income)]/10 px-3.5 py-2.5 text-sm font-medium text-[var(--color-income)]">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>
+              {isEn
+                ? 'KasFlow is already installed on this device.'
+                : 'KasFlow sudah terpasang di perangkat ini.'}
+            </span>
+          </div>
+        ) : installPrompt ? (
+          <button
+            type="button"
+            onClick={handleInstallApp}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            {isEn ? 'Install App' : 'Install Aplikasi'}
+          </button>
+        ) : (
+          <div className="space-y-1.5 text-xs text-[var(--color-text-muted)] leading-relaxed">
+            <p>
+              {isEn
+                ? 'KasFlow runs as a PWA (no separate APK needed) and can be installed directly from your browser:'
+                : 'KasFlow dapat dipasang langsung dari browser di HP maupun laptop (tanpa perlu file APK terpisah):'}
+            </p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>
+                <span className="font-semibold text-[var(--color-text)]">Android / Chrome:</span>{' '}
+                {isEn ? 'Menu (⋮) → Install app / Add to Home screen' : 'Menu (⋮) → Install aplikasi / Tambahkan ke layar utama'}
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--color-text)]">iPhone / Safari:</span>{' '}
+                {isEn ? 'Share button → Add to Home Screen' : 'Tombol Bagikan → Tambah ke Layar Utama'}
+              </li>
+              <li>
+                <span className="font-semibold text-[var(--color-text)]">Laptop / Chrome & Edge:</span>{' '}
+                {isEn ? 'Click the Install icon on the right side of the address bar' : 'Klik ikon Install di sebelah kanan address bar'}
+              </li>
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Ganti Password */}
