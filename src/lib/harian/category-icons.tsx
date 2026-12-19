@@ -22,6 +22,7 @@ import {
   Home,
   Landmark,
   Laptop,
+  MoreHorizontal,
   Music,
   PawPrint,
   PiggyBank,
@@ -127,6 +128,7 @@ const PAYMENT_METHOD_ICONS: Record<string, LucideIcon> = {
   'QRIS / E-Wallet': QrCode,
   'Transfer Bank': Landmark,
   Kartu: CreditCard,
+  Lainnya: MoreHorizontal,
 };
 
 export function PaymentMethodBadge({ metode }: { metode?: string | null }) {

@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import type { BeforeInstallPromptEvent } from '@/components/pwa/RegisterSW';
 import { formatDeviceLabel } from '@/lib/auth/device-label';
 import { setAppLocale, useLanguage, type AppLocale } from '@/lib/i18n/language';
 import {
@@ -26,11 +27,6 @@ import {
   signOutCurrent,
   type SessionInfo,
 } from '@/app/(auth)/actions';
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-};
 
 type SettingsClientProps = {
   userName: string;
@@ -48,38 +44,48 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
   const [signingOut, setSigningOut] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [showInstallHint, setShowInstallHint] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const standalone =
       window.matchMedia?.('(display-mode: standalone)')?.matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone) {
-      queueMicrotask(() => setIsInstalled(true));
-    }
+    queueMicrotask(() => {
+      if (standalone) setIsInstalled(true);
+      if (window.__kasflowInstallPrompt) {
+        setInstallPrompt(window.__kasflowInstallPrompt);
+      }
+    });
 
-    function handleBeforeInstall(e: Event) {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
+    function syncPrompt() {
+      setInstallPrompt(window.__kasflowInstallPrompt ?? null);
+      setShowInstallHint(false);
     }
     function handleAppInstalled() {
       setInstallPrompt(null);
       setIsInstalled(true);
+      setShowInstallHint(false);
     }
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('kasflow:install-ready', syncPrompt);
+    window.addEventListener('kasflow:app-installed', handleAppInstalled);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('kasflow:install-ready', syncPrompt);
+      window.removeEventListener('kasflow:app-installed', handleAppInstalled);
     };
   }, []);
 
   async function handleInstallApp() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
+    const promptEvent = installPrompt ?? window.__kasflowInstallPrompt;
+    if (!promptEvent) {
+      setShowInstallHint(true);
+      return;
+    }
+    await promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
     if (outcome === 'accepted') {
+      window.__kasflowInstallPrompt = null;
       setInstallPrompt(null);
     }
   }
@@ -259,41 +265,31 @@ export function SettingsClient({ userName, initialSessions, isPreview = false }:
           <div className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-income)]/10 px-3.5 py-2.5 text-sm font-medium text-[var(--color-income)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
-              {isEn
-                ? 'KasFlow is already installed on this device.'
-                : 'KasFlow sudah terpasang di perangkat ini.'}
+              {isEn ? 'Already installed on this device.' : 'Sudah terpasang di perangkat ini.'}
             </span>
           </div>
-        ) : installPrompt ? (
-          <button
-            type="button"
-            onClick={handleInstallApp}
-            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
-          >
-            <Download className="h-4 w-4" />
-            {isEn ? 'Install App' : 'Install Aplikasi'}
-          </button>
         ) : (
-          <div className="space-y-1.5 text-xs text-[var(--color-text-muted)] leading-relaxed">
-            <p>
-              {isEn
-                ? 'KasFlow runs as a PWA (no separate APK needed) and can be installed directly from your browser:'
-                : 'KasFlow dapat dipasang langsung dari browser di HP maupun laptop (tanpa perlu file APK terpisah):'}
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>
-                <span className="font-semibold text-[var(--color-text)]">Android / Chrome:</span>{' '}
-                {isEn ? 'Menu (⋮) → Install app / Add to Home screen' : 'Menu (⋮) → Install aplikasi / Tambahkan ke layar utama'}
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--color-text)]">iPhone / Safari:</span>{' '}
-                {isEn ? 'Share button → Add to Home Screen' : 'Tombol Bagikan → Tambah ke Layar Utama'}
-              </li>
-              <li>
-                <span className="font-semibold text-[var(--color-text)]">Laptop / Chrome & Edge:</span>{' '}
-                {isEn ? 'Click the Install icon on the right side of the address bar' : 'Klik ikon Install di sebelah kanan address bar'}
-              </li>
-            </ul>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {isEn ? 'Install for phone or desktop (PWA).' : 'Pasang untuk HP atau laptop (PWA).'}
+              </p>
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="min-h-[42px] shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--color-primary-hover)] transition-colors cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                {isEn ? 'Install App' : 'Install Aplikasi'}
+              </button>
+            </div>
+            {showInstallHint && (
+              <p className="text-xs text-[var(--color-warning)]">
+                {isEn
+                  ? 'Use browser menu → Install app / Add to Home Screen.'
+                  : 'Gunakan menu browser → Install aplikasi / Tambah ke Layar Utama.'}
+              </p>
+            )}
           </div>
         )}
       </section>

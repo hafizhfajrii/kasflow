@@ -12,6 +12,7 @@ import {
   CreditCard,
   FileText,
   Landmark,
+  MoreHorizontal,
   QrCode,
   Tags,
   Trash2,
@@ -48,6 +49,7 @@ const PAYMENT_METHODS = [
   { label: 'QRIS / E-Wallet', icon: QrCode },
   { label: 'Transfer Bank', icon: Landmark },
   { label: 'Kartu', icon: CreditCard },
+  { label: 'Lainnya', icon: MoreHorizontal },
 ] as const;
 
 export function QuickRecordModal({
