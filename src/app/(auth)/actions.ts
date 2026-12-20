@@ -1,6 +1,6 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createServerSupabaseClient, getCachedServerUser, isSupabaseConfigured } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { passwordSchema, validateAuthInput } from '@/lib/auth/credentials';
@@ -23,6 +23,89 @@ export type SessionInfo = {
   last_active_at: string;
   created_at: string;
 };
+
+const SESSION_COOKIE_NAME = 'kasflow_sid';
+
+async function recordNewUserSession(
+  server: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  userId: string,
+  fallbackUa?: string
+): Promise<void> {
+  const deviceLabel = await resolveSessionDeviceLabel(fallbackUa);
+  const insertOp = server.from('user_sessions')?.insert({
+    user_id: userId,
+    device_label: deviceLabel,
+  });
+  if (!insertOp) return;
+
+  try {
+    if (typeof insertOp.select === 'function') {
+      const { data } = await insertOp.select('id').single();
+      if (data?.id) {
+        const cookieStore = await cookies();
+        cookieStore.set(SESSION_COOKIE_NAME, String(data.id), {
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 365,
+        });
+      }
+    } else {
+      await insertOp;
+    }
+  } catch {
+    // Non-fatal in unit tests or if cookies are unavailable
+  }
+}
+
+export async function touchCurrentSession(): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const user = await getCachedServerUser();
+  if (!user) return;
+
+  const now = new Date().toISOString();
+  const server = await createServerSupabaseClient();
+
+  try {
+    const cookieStore = await cookies();
+    const sid = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (sid) {
+      await server
+        .from('user_sessions')
+        .update({ last_active_at: now })
+        .eq('id', sid)
+        .eq('user_id', user.id)
+        .is('revoked_at', null);
+      return;
+    }
+
+    // Fallback for sessions created before kasflow_sid cookie existed
+    const { data: latest } = await server
+      .from('user_sessions')
+      .select('id')
+      .eq('user_id', user.id)
+      .is('revoked_at', null)
+      .order('last_active_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (latest?.id) {
+      await server
+        .from('user_sessions')
+        .update({ last_active_at: now })
+        .eq('id', latest.id)
+        .eq('user_id', user.id);
+      cookieStore.set(SESSION_COOKIE_NAME, String(latest.id), {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 365,
+      });
+    }
+  } catch {
+    // Non-fatal background activity update
+  }
+}
 
 async function resolveSessionDeviceLabel(fallbackUa?: string): Promise<string> {
   try {
@@ -101,11 +184,7 @@ export async function signUpWithUsername(input: {
     return { ok: false, error: 'Akun dibuat, tetapi gagal masuk otomatis. Silakan masuk manual.' };
   }
 
-  const deviceLabel = await resolveSessionDeviceLabel(input.deviceLabel);
-  await server.from('user_sessions')?.insert({
-    user_id: created.user.id,
-    device_label: deviceLabel,
-  });
+  await recordNewUserSession(server, created.user.id, input.deviceLabel);
 
   return { ok: true };
 }
@@ -146,11 +225,7 @@ export async function signInWithUsername(input: {
 
   clearLoginFailures(rateKey);
 
-  const deviceLabel = await resolveSessionDeviceLabel(input.deviceLabel);
-  await server.from('user_sessions')?.insert({
-    user_id: data.user.id,
-    device_label: deviceLabel,
-  });
+  await recordNewUserSession(server, data.user.id, input.deviceLabel);
 
   return { ok: true };
 }
@@ -160,6 +235,12 @@ export async function signOutCurrent(): Promise<ActionResult> {
   const { error } = await server.auth.signOut();
   if (error) {
     return { ok: false, error: 'Gagal keluar dari akun.' };
+  }
+  try {
+    const cookieStore = await cookies();
+    cookieStore.delete(SESSION_COOKIE_NAME);
+  } catch {
+    // Ignore outside request context
   }
   return { ok: true };
 }

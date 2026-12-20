@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -25,6 +25,7 @@ import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 import { useBisnisOptional } from '@/components/bisnis/BisnisProvider';
 import { canAccessTab } from '@/lib/bisnis/permissions';
 import { useLanguage } from '@/lib/i18n/language';
+import { touchCurrentSession } from '@/app/(auth)/actions';
 
 type Space = 'harian' | 'bisnis';
 
@@ -50,6 +51,17 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
   const bisnis = useBisnisOptional();
   const locale = useLanguage();
   const isEn = locale === 'en';
+
+  useEffect(() => {
+    if (isPreview || typeof window === 'undefined') return;
+    const key = 'kasflow-session-touched';
+    const last = Number(sessionStorage.getItem(key) || '0');
+    if (Date.now() - last < 5 * 60 * 1000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    touchCurrentSession().catch(() => {
+      // Ignore background heartbeat failures
+    });
+  }, [isPreview]);
 
   const currentSpace: Space =
     activeSpace ?? (pathname.startsWith('/bisnis') ? 'bisnis' : 'harian');

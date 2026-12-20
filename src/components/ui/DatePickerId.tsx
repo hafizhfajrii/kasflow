@@ -10,6 +10,7 @@ type DatePickerIdProps = {
   onChange: (nextIso: string) => void;
   ariaLabel?: string;
   align?: 'left' | 'right';
+  openUp?: boolean;
 };
 
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
@@ -19,6 +20,7 @@ export function DatePickerId({
   onChange,
   ariaLabel = 'Pilih tanggal',
   align = 'left',
+  openUp = false,
 }: DatePickerIdProps) {
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -88,7 +90,9 @@ export function DatePickerId({
         <div
           role="dialog"
           aria-label="Kalender"
-          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} top-12 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3`}
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} ${
+            openUp ? 'bottom-12' : 'top-12'
+          } z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-3.5 shadow-xl space-y-3`}
         >
           <div className="flex items-center justify-between">
             <button
