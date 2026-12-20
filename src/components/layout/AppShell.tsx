@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -21,8 +22,12 @@ import {
   X,
 } from 'lucide-react';
 import { ThemeSync } from './ThemeToggle';
-import { QuickRecordModal } from '@/components/harian/QuickRecordModal';
 import { useBisnisOptional } from '@/components/bisnis/BisnisProvider';
+
+const QuickRecordModal = dynamic(
+  () => import('@/components/harian/QuickRecordModal').then((m) => m.QuickRecordModal),
+  { ssr: false }
+);
 import { canAccessTab } from '@/lib/bisnis/permissions';
 import { useLanguage } from '@/lib/i18n/language';
 import { touchCurrentSession } from '@/app/(auth)/actions';
@@ -107,8 +112,13 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
           { href: '/pengaturan', label: isEn ? 'Account' : 'Akun', icon: Settings },
         ];
 
+  const appUserValue = useMemo(
+    () => ({ userName, isPreview }),
+    [userName, isPreview]
+  );
+
   return (
-    <AppUserContext.Provider value={{ userName, isPreview }}>
+    <AppUserContext.Provider value={appUserValue}>
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
       <ThemeSync />
       {/* Top Bar */}
@@ -284,7 +294,7 @@ export function AppShell({ activeSpace, userName, isPreview = false, children }:
 
       {/* Quick Action Modal */}
       {currentSpace === 'harian' ? (
-        <QuickRecordModal open={quickOpen} onClose={() => setQuickOpen(false)} />
+        quickOpen && <QuickRecordModal open={quickOpen} onClose={() => setQuickOpen(false)} />
       ) : (
         quickOpen && (
           <div

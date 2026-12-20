@@ -13,28 +13,54 @@
   --color-warning: #D97706;
 }
 
+.warm {
+  --color-primary: #9A5B25;
+  --color-primary-hover: #7C471B;
+  --color-bg: #F5EFE6;
+  --color-card: #FDFBF7;
+  --color-text: #2C2118;
+  --color-text-muted: #786657;
+  --color-border: #E5D9C8;
+  --color-income: #15803D;
+  --color-expense: #BE123C;
+  --color-warning: #B45309;
+}
+
 .dark {
   --color-primary: #2DD4BF;
   --color-primary-hover: #14B8A6;
-  --color-bg: #0B1220;
-  --color-card: #111827;
-  --color-text: #E5E7EB;
-  --color-text-muted: #94A3B8;
-  --color-border: #1F2937;
+  --color-bg: #121214;
+  --color-card: #18181B;
+  --color-text: #ECECEE;
+  --color-text-muted: #A1A1AA;
+  --color-border: #27272A;
+  --color-income: #4ADE80;
+  --color-expense: #FB7185;
+  --color-warning: #FBBF24;
+}
+
+.oled {
+  --color-primary: #2DD4BF;
+  --color-primary-hover: #14B8A6;
+  --color-bg: #000000;
+  --color-card: #0D0D0F;
+  --color-text: #F4F4F5;
+  --color-text-muted: #A1A1AA;
+  --color-border: #222226;
   --color-income: #4ADE80;
   --color-expense: #FB7185;
   --color-warning: #FBBF24;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) {
+  :root:not(.light):not(.warm):not(.oled) {
     --color-primary: #2DD4BF;
     --color-primary-hover: #14B8A6;
-    --color-bg: #0B1220;
-    --color-card: #111827;
-    --color-text: #E5E7EB;
-    --color-text-muted: #94A3B8;
-    --color-border: #1F2937;
+    --color-bg: #121214;
+    --color-card: #18181B;
+    --color-text: #ECECEE;
+    --color-text-muted: #A1A1AA;
+    --color-border: #27272A;
     --color-income: #4ADE80;
     --color-expense: #FB7185;
     --color-warning: #FBBF24;
